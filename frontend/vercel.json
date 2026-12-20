@@ -1,4 +1,6 @@
 {
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist/frontend_app/browser",
   "rewrites": [
     {
       "source": "/api/v1/:path*",
