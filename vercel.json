@@ -1,0 +1,15 @@
+{
+  "installCommand": "cd frontend && npm install",
+  "buildCommand": "cd frontend && npm run build",
+  "outputDirectory": "frontend/dist/frontend_app/browser",
+  "rewrites": [
+    {
+      "source": "/api/v1/:path*",
+      "destination": "https://milk-distribution-api.onrender.com/api/v1/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
