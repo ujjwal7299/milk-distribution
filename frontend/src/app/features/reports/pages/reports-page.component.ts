@@ -1,0 +1,166 @@
+import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import { CustomerReport, CustomerReportDay, ReportCustomer } from '../models/customer-report.model';
+import { CustomerReportService } from '../services/customer-report.service';
+
+@Component({
+	selector: 'app-reports-page',
+	standalone: true,
+	imports: [CommonModule, FormsModule],
+	template: `
+		<div class="page-header">
+			<div><h1>Customer Reports</h1><p>Daily milk, collections and remaining balance for the last 45 days.</p></div>
+		</div>
+
+		<div class="report-layout">
+			<section class="customer-list">
+				<div class="list-heading"><h2>Customers</h2><span>{{customers.length}}</span></div>
+				<input class="search" type="search" [(ngModel)]="searchText" (input)="searchCustomers()" placeholder="Search name or mobile">
+				<div class="loading" *ngIf="listLoading">Loading customers…</div>
+				<div class="empty" *ngIf="!listLoading && customers.length === 0">No customers found.</div>
+				<div class="customer-item" *ngFor="let customer of customers" [class.selected]="selectedId === customer.id">
+					<div class="identity"><strong>{{customer.name}}</strong><span>{{customer.mobile}}</span></div>
+					<button type="button" (click)="viewReport(customer)" [disabled]="reportLoading && selectedId === customer.id">{{selectedId === customer.id ? 'Viewing' : 'View details'}}</button>
+				</div>
+			</section>
+
+			<section class="report-detail">
+				<div class="empty-detail" *ngIf="!report && !reportLoading">Select a customer to view their 45-day report.</div>
+				<div class="loading" *ngIf="reportLoading">Loading 45-day report…</div>
+				<ng-container *ngIf="report && !reportLoading">
+					<div class="report-header">
+						<div>
+							<h2>{{report.customer.name}}</h2>
+							<p>{{report.customer.mobile}} · {{report.customer.address || 'No address'}} · {{report.period_start}} to {{report.period_end}}</p>
+						</div>
+						<button type="button" class="download" (click)="downloadPdf()" [disabled]="downloading">{{downloading ? 'Preparing PDF…' : 'Download PDF'}}</button>
+					</div>
+
+					<div class="summary">
+						<article><span>Opening balance</span><strong>₹{{report.opening_balance | number:'1.2-2'}}</strong></article>
+						<article><span>Milk taken</span><strong>{{report.total_milk_liters | number:'1.0-3'}} L</strong></article>
+						<article><span>Milk charges</span><strong>₹{{report.total_milk_amount | number:'1.2-2'}}</strong></article>
+						<article><span>Paid in period</span><strong>₹{{report.total_paid | number:'1.2-2'}}</strong></article>
+						<article><span>Remaining balance</span><strong>₹{{report.closing_balance | number:'1.2-2'}}</strong></article>
+					</div>
+
+					<div class="table-wrap">
+						<table>
+							<thead><tr><th>Date</th><th>Milk taken</th><th>Milk charge</th><th>Paid</th><th>Remaining balance</th><th>Payment method / reference</th></tr></thead>
+							<tbody>
+								<tr *ngFor="let day of report.days">
+									<td>{{day.date | date:'EEE, d MMM'}}</td>
+									<td>{{day.milk_quantity_liters | number:'1.0-3'}} L</td>
+									<td>₹{{day.milk_amount | number:'1.2-2'}}</td>
+									<td>₹{{day.paid_amount | number:'1.2-2'}}</td>
+									<td>₹{{day.remaining_balance | number:'1.2-2'}}</td>
+									<td>{{paymentDescription(day)}}</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</ng-container>
+				<p class="error" *ngIf="error">{{error}}</p>
+			</section>
+		</div>`,
+	styles: [
+		`.page-header h1{margin:0}.page-header p{margin:6px 0 0;color:#66736d}`,
+		`.report-layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;margin-top:22px;align-items:start}`,
+		`.customer-list,.report-detail{background:#fff;border:1px solid #e2e9e5;border-radius:10px;padding:16px;min-width:0}`,
+		`.list-heading,.report-header{display:flex;justify-content:space-between;align-items:center;gap:12px}.list-heading h2,.report-header h2{margin:0}.list-heading span{color:#66736d}`,
+		`.search{width:100%;height:40px;margin:12px 0;border:1px solid #d7e0db;border-radius:7px;padding:0 10px}`,
+		`.customer-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 2px;border-top:1px solid #edf1ef}.customer-item.selected{background:#f3f8f5}.identity{display:grid;gap:3px;min-width:0}.identity span,.report-header p{color:#68756e;font-size:13px;margin:0}.customer-item button,.download{flex:0 0 auto;border:1px solid #cbd9d1;border-radius:7px;background:white;color:#1d7554;padding:8px 10px;font-weight:650;cursor:pointer}.download{background:#1d7554;color:white;border-color:#1d7554}.customer-item button:disabled,.download:disabled{opacity:.55;cursor:wait}`,
+		`.report-header{align-items:flex-start}.report-header h2{margin-bottom:5px}.summary{display:grid;grid-template-columns:repeat(5,minmax(110px,1fr));gap:10px;margin:18px 0}.summary article{border:1px solid #e2e9e5;border-radius:8px;padding:12px;display:grid;gap:8px}.summary span{font-size:12px;color:#68756e}.summary strong{font-size:18px}`,
+		`.table-wrap{overflow:auto;border:1px solid #e7ece9;border-radius:8px}table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;padding:10px 11px;border-bottom:1px solid #edf1ef;white-space:nowrap}th{background:#f5f8f6;color:#526159;font-size:12px}td{font-size:13px}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafcfb}`,
+		`.loading,.empty,.empty-detail{padding:24px;text-align:center;color:#748078}.error{color:#a83a3a;padding:10px}`,
+		`@media(max-width:1050px){.summary{grid-template-columns:repeat(3,1fr)}}@media(max-width:760px){.report-layout{grid-template-columns:1fr}.summary{grid-template-columns:repeat(2,1fr)}.report-header{flex-direction:column}.customer-list{max-height:360px;overflow:auto}}`
+	]
+})
+export class ReportsPageComponent implements OnInit {
+	private api = inject(CustomerReportService);
+	private cdr = inject(ChangeDetectorRef);
+	customers: ReportCustomer[] = [];
+	report: CustomerReport | null = null;
+	selectedId = '';
+	searchText = '';
+	error = '';
+	listLoading = false;
+	reportLoading = false;
+	downloading = false;
+	private searchTimer?: ReturnType<typeof setTimeout>;
+
+	ngOnInit(): void { this.loadCustomers(); }
+
+	loadCustomers(): void {
+		this.listLoading = true;
+		this.api.list(this.searchText.trim()).subscribe({
+			next: result => { this.customers = result.data || []; this.listLoading = false; this.cdr.markForCheck(); },
+			error: () => { this.customers = []; this.listLoading = false; this.cdr.markForCheck(); }
+		});
+	}
+
+	searchCustomers(): void {
+		clearTimeout(this.searchTimer);
+		this.searchTimer = setTimeout(() => this.loadCustomers(), 250);
+	}
+
+	viewReport(customer: ReportCustomer): void {
+		this.selectedId = customer.id;
+		this.report = null;
+		this.error = '';
+		this.reportLoading = true;
+		this.api.detail(customer.id).subscribe({
+			next: result => { this.report = result.data; this.reportLoading = false; this.cdr.markForCheck(); },
+			error: err => { this.error = err.error?.message || 'Unable to load customer report.'; this.reportLoading = false; this.cdr.markForCheck(); }
+		});
+	}
+
+	paymentDescription(day: CustomerReportDay): string {
+		return day.payments.map(payment => {
+			const method = payment.payment_method || 'Payment';
+			return payment.transaction_reference ? `${method}: ${payment.transaction_reference}` : method;
+		}).join(', ') || '—';
+	}
+
+	downloadPdf(): void {
+		if (!this.report || this.downloading) return;
+		this.downloading = true;
+		try {
+			const report = this.report;
+			const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+			doc.setFontSize(18);
+			doc.text('Customer 45-Day Statement', 14, 17);
+			doc.setFontSize(10);
+			doc.text(`Customer: ${report.customer.name} | Mobile: ${report.customer.mobile}`, 14, 25);
+			doc.text(`Period: ${report.period_start} to ${report.period_end}`, 14, 31);
+			doc.text(`Opening balance: INR ${this.money(report.opening_balance_paise)} | Milk: ${report.total_milk_liters.toFixed(3)} L | Charges: INR ${this.money(report.total_milk_amount_paise)} | Paid: INR ${this.money(report.total_paid_paise)} | Closing balance: INR ${this.money(report.closing_balance_paise)}`, 14, 38);
+			autoTable(doc, {
+				startY: 44,
+				head: [['Date', 'Milk taken (L)', 'Milk charge (INR)', 'Paid (INR)', 'Remaining balance (INR)', 'Payment method / reference']],
+				body: report.days.map(day => [
+					day.date,
+					day.milk_quantity_liters.toFixed(3),
+					this.money(day.milk_amount_paise),
+					this.money(day.paid_paise),
+					this.money(day.remaining_balance_paise),
+					this.paymentDescription(day),
+				]),
+				styles: { fontSize: 8, cellPadding: 2.2 },
+				headStyles: { fillColor: [29, 117, 84] },
+				margin: { left: 14, right: 14 }
+			});
+			const safeName = report.customer.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'customer';
+			doc.save(`${safeName}-45-day-statement-${report.period_end}.pdf`);
+		} finally {
+			this.downloading = false;
+			this.cdr.markForCheck();
+		}
+	}
+
+	private money(paise: number): string {
+		return (paise / 100).toFixed(2);
+	}
+}
