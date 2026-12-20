@@ -229,7 +229,7 @@ interface GroupedPricePreview {
     `.history-row:last-child{border-bottom:0;padding-bottom:0}`,
     `.history-row div{display:grid;gap:3px}.history-row span{color:#748078;font-size:12px}.history-meta{text-align:right}`,
     `@media(max-width:980px){.layout{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}}`,
-    `@media(max-width:600px){.preview-row{grid-template-columns:1fr 1fr}}`
+    `@media(max-width:600px){.page-header h1{font-size:24px}.card{padding:14px}.form-grid input,.form-grid select,.profile-form input{height:44px}.actions .primary{width:100%;min-height:44px}.two-col{grid-template-columns:1fr}.profile-actions{flex-direction:column-reverse}.profile-actions button{width:100%;min-height:44px}.preview-row{grid-template-columns:1fr 1fr}}`
   ]
 })
 export class SettingsPageComponent implements OnInit {

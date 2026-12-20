@@ -87,20 +87,19 @@ import { DashboardCustomer, DashboardData, DeliveryService } from '../../deliver
     `.cards article{background:white;border:1px solid #e2e9e5;border-radius:12px;padding:20px;display:grid;gap:12px}`,
     `.cards span{color:#66736d}.cards strong{font-size:28px}`,
     `.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}`,
-    `.actions button,.section-header button,.search-bar button,.row-actions button{border:1px solid #d6e1db;background:white;border-radius:8px;padding:10px 14px;color:#1d7554;font-weight:700;cursor:pointer}`,
+    `.actions button,.section-header button,.search-bar button,.row-actions button{border:1px solid #d6e1db;background:white;border-radius:8px;padding:10px 14px;color:#1d7554;font-weight:700;cursor:pointer;min-height:42px}`,
     `.primary{border:0 !important;background:#1d7554 !important;color:white !important}`,
     `.customer-section{margin-top:24px;background:white;border:1px solid #e2e9e5;border-radius:12px;padding:18px}`,
     `.section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.section-header h2{margin:0}.section-header p{margin:4px 0 0}`,
-    `.search-bar{display:flex;gap:8px;margin-bottom:14px}.search-bar input{flex:1;height:42px;border:1px solid #d7e0db;border-radius:8px;padding:0 12px}`,
+    `.search-bar{display:flex;gap:8px;margin-bottom:14px}.search-bar input{flex:1;height:44px;border:1px solid #d7e0db;border-radius:8px;padding:0 12px}`,
     `.feedback{color:#1d7554;margin:0 0 12px}.customer-table{border:1px solid #edf1ef;border-radius:8px;overflow:auto}`,
     `.table-row{width:100%;display:grid;grid-template-columns:1.2fr 0.9fr 0.6fr 0.75fr minmax(172px,1.25fr) 0.95fr;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid #edf1ef}`,
     `.table-row:last-child{border-bottom:0}.table-head{background:#f7faf8;color:#66736d}.table-row span{display:grid;gap:4px}.table-row small{color:#1d7554;font-size:12px}`,
-    `.table-row span.row-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.row-actions button{padding:6px 10px;font-size:13px;white-space:nowrap;flex:0 0 auto}.row-actions input{width:72px;height:32px;border:1px solid #d7e0db;border-radius:8px;padding:0 8px}`,
+    `.table-row span.row-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.row-actions button{padding:6px 10px;font-size:13px;white-space:nowrap;flex:0 0 auto;min-height:36px}.row-actions input{width:72px;height:36px;border:1px solid #d7e0db;border-radius:8px;padding:0 8px}`,
     `.amount{font-weight:800;text-align:right}.due-text{color:#a83a3a !important}.loading,.empty{padding:24px;text-align:center;color:#748078}`,
     `button:disabled{opacity:.55;cursor:not-allowed}`,
-    `@media(max-width:1100px){.table-row{grid-template-columns:1fr 1fr 1fr}}`,
-    `@media(max-width:900px){.cards{grid-template-columns:repeat(2,1fr)}.table-row,.table-head{grid-template-columns:1fr}}`,
-    `@media(max-width:500px){.cards{grid-template-columns:1fr}.search-bar{flex-direction:column}}`
+    `@media(max-width:1100px){.table-row{grid-template-columns:1.2fr 0.9fr 0.7fr 0.8fr 1.3fr 0.9fr}}`,
+    `@media(max-width:768px){.dashboard h1{font-size:24px}.cards{grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}.cards article{padding:14px;gap:6px}.cards span{font-size:13px}.cards strong{font-size:22px}.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:16px}.actions button{width:100%;padding:10px 8px;font-size:13px;min-height:44px}.customer-section{margin-top:16px;padding:14px}.search-bar{flex-wrap:wrap}.search-bar input{min-width:100%}.search-bar button{flex:1;min-height:44px}.customer-table{border:0;overflow:visible}.table-head{display:none}.table-row{grid-template-columns:1fr auto;gap:6px 12px;padding:14px;border:1px solid #e2e9e5;border-radius:10px;margin-bottom:10px;background:#fff}.table-row:last-child{border-bottom:1px solid #e2e9e5;margin-bottom:0}.table-row>span:nth-child(1){grid-column:1;grid-row:1}.table-row>span.amount{grid-column:2;grid-row:1;text-align:right;font-size:16px;align-self:start}.table-row>span:nth-child(2){grid-column:1;grid-row:2;color:#66736d;font-size:13px}.table-row>span:nth-child(3),.table-row>span:nth-child(4){display:inline-block;font-size:13px;color:#526159}.table-row>span:nth-child(3){grid-column:1;grid-row:3}.table-row>span:nth-child(4){grid-column:2;grid-row:3;text-align:right}.table-row span.row-actions{grid-column:1 / -1;grid-row:4;margin-top:6px;display:flex;gap:8px}.row-actions button{flex:1;min-height:44px;font-size:14px;padding:8px 12px}.row-actions input{flex:1;height:44px;min-width:80px}}`
   ]
 })
 export class DashboardPageComponent implements OnInit {

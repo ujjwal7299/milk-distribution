@@ -144,7 +144,7 @@ import { BillingCustomer, BillingService } from '../services/billing.service';
     `.due-text{color:#a83a3a}.paid-text,.settled-text{color:#1d7554}`,
     `.billing-card{background:white;border:1px solid #e2e9e5;border-radius:12px;padding:18px}`,
     `.search-bar{display:flex;gap:8px;margin-bottom:14px}.search-bar input{flex:1;height:42px;border:1px solid #d7e0db;border-radius:8px;padding:0 12px}`,
-    `.search-bar button,.row-actions button,.amount-row button,.modal-actions button{border:1px solid #d6e1db;background:white;border-radius:8px;padding:10px 14px;color:#1d7554;font-weight:700;cursor:pointer}`,
+    `.search-bar button,.row-actions button,.amount-row button,.modal-actions button{border:1px solid #d6e1db;background:white;border-radius:8px;padding:10px 14px;color:#1d7554;font-weight:700;cursor:pointer;min-height:42px}`,
     `.primary{border:0 !important;background:#1d7554 !important;color:white !important}`,
     `button:disabled{opacity:.55;cursor:not-allowed}`,
     `.feedback{color:#1d7554;background:#edf7f2;padding:10px 12px;border-radius:8px;margin:0 0 12px}`,
@@ -167,8 +167,8 @@ import { BillingCustomer, BillingService } from '../services/billing.service';
     `.form-grid .full{grid-column:1/-1}.amount-row{display:flex;gap:8px}.amount-row input{flex:1}`,
     `.preview{background:#edf7f2;color:#1d7554;padding:10px 12px;border-radius:8px;margin:14px 0 0}`,
     `.modal-actions{margin-top:16px}`,
-    `@media(max-width:950px){.table-row{grid-template-columns:1fr 1fr 1fr}}`,
-    `@media(max-width:700px){.summary,.balance-summary{grid-template-columns:1fr}.table-row,.table-head{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}.search-bar{flex-direction:column}}`
+    `@media(max-width:950px){.table-row{grid-template-columns:1.3fr 0.7fr 0.9fr 0.9fr 0.9fr 0.9fr}}`,
+    `@media(max-width:768px){.page-header h1{font-size:24px}.summary{grid-template-columns:repeat(2,1fr);gap:10px;margin:16px 0}.summary article{padding:14px;gap:4px}.summary span{font-size:13px}.summary strong{font-size:21px}.summary article:last-child{grid-column:1 / -1}.billing-card{padding:14px}.search-bar{flex-wrap:wrap}.search-bar input{min-width:100%;height:44px}.search-bar button{flex:1;min-height:44px}.billing-table{border:0;overflow:visible}.table-head{display:none}.table-row{grid-template-columns:repeat(3,1fr);gap:8px;padding:14px;border:1px solid #e2e9e5;border-radius:10px;margin-bottom:10px;background:#fff}.table-row:last-child{border-bottom:1px solid #e2e9e5;margin-bottom:0}.table-row>.customer-cell{grid-column:1 / 3;grid-row:1}.table-row>span:nth-child(2){grid-column:3;grid-row:1;text-align:right;color:#66736d;font-size:13px;align-self:start}.table-row>span:nth-child(3),.table-row>span:nth-child(4),.table-row>span:nth-child(5){font-size:14px;padding-top:6px;border-top:1px solid #f0f4f1}.table-row>span:nth-child(3)::before{content:"Billed";display:block;font-size:11px;color:#748078;font-weight:500}.table-row>span:nth-child(4)::before{content:"Paid";display:block;font-size:11px;color:#748078;font-weight:500}.table-row>span:nth-child(5)::before{content:"Due";display:block;font-size:11px;color:#748078;font-weight:500}.table-row>.row-actions{grid-column:1 / -1;margin-top:4px}.row-actions button{width:100%;min-height:44px}.modal{width:95vw;padding:16px}.balance-summary{grid-template-columns:repeat(3,1fr);gap:6px}.balance-summary div{padding:8px}.balance-summary strong{font-size:13px}.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}.form-grid input,.form-grid select{height:44px}.amount-row button{min-height:44px}.modal-actions{gap:8px}.modal-actions button{flex:1;min-height:44px}}`
   ]
 })
 export class BillingPageComponent implements OnInit {

@@ -22,7 +22,7 @@ import { Customer, CustomerDetail, CustomerService } from '../services/customer.
     </select>
   </div>
 
-  <div class="layout">
+  <div class="layout" [class.has-selected]="selected && detail">
     <section class="list-card">
       <div class="loading" *ngIf="loading">Loading customers…</div>
       <div class="empty" *ngIf="!loading && customers.length === 0">No customers found.</div>
@@ -34,6 +34,7 @@ import { Customer, CustomerDetail, CustomerService } from '../services/customer.
     </section>
 
     <section class="detail-card" *ngIf="selected && detail">
+      <button type="button" class="mobile-back" (click)="clearSelection()">← Back to customers</button>
       <div class="detail-header">
         <div><h2>{{detail.customer.name}}</h2><p>{{detail.customer.mobile}} · {{detail.customer.address || 'No address'}}</p></div>
         <div class="detail-actions">
@@ -118,14 +119,14 @@ import { Customer, CustomerDetail, CustomerService } from '../services/customer.
     `.list-card,.detail-card{background:white;border:1px solid #e2e9e5;border-radius:12px;min-height:420px}`,
     `.customer-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:12px;border-bottom:1px solid #edf1ef;cursor:pointer}.customer-row:hover,.customer-row.selected{background:#edf7f2}`,
     `.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#dff1e8;color:#1d7554;font-weight:800}.customer-info{display:grid}.customer-info span{color:#748078;font-size:13px}.status{font-size:12px;background:#daf1e5;color:#1d7554;border-radius:20px;padding:4px 8px}.status.inactive{background:#eef0ef;color:#68736e}`,
-    `.detail-card{padding:20px}.detail-header{display:flex;justify-content:space-between}.detail-header h2{margin:0}.detail-header p{color:#748078}.detail-actions{display:flex;gap:8px}.detail-actions button{border:1px solid #d7e0db;background:white;border-radius:8px;padding:8px 10px;color:#365447;cursor:pointer}`,
+    `.detail-card{padding:20px}.mobile-back{display:none;margin-bottom:12px;border:1px solid #d7e0db;background:#f7faf8;color:#1d7554;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;min-height:40px}.detail-header{display:flex;justify-content:space-between;gap:12px}.detail-header h2{margin:0}.detail-header p{color:#748078}.detail-actions{display:flex;gap:8px;flex-wrap:wrap}.detail-actions button{border:1px solid #d7e0db;background:white;border-radius:8px;padding:8px 12px;color:#365447;cursor:pointer;min-height:40px}`,
     `.profile-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}.profile-grid div{background:#f7faf8;border-radius:8px;padding:12px;display:grid}.profile-grid span{color:#748078;font-size:12px}.profile-grid strong{margin-top:5px}.paid-text{color:#1d7554}.due-text{color:#a83a3a}`,
     `.tabs{display:flex;border-bottom:1px solid #e5ebe7}.tabs button{border:0;background:none;padding:10px 14px;cursor:pointer;color:#6a756f}.tabs button.active{color:#1d7554;border-bottom:2px solid #1d7554;font-weight:700}`,
     `.history-row{display:flex;justify-content:space-between;align-items:center;padding:12px 4px;border-bottom:1px solid #edf1ef}.history-row div{display:grid}.history-row span{color:#748078;font-size:12px}`,
     `.empty,.loading,.empty-detail{display:grid;place-items:center;color:#748078}.notes{background:#fff8e7;border-radius:8px;padding:10px}`,
     `.modal-backdrop{position:fixed;inset:0;background:rgba(16,35,28,.45);display:grid;place-items:center;z-index:20}.modal{width:min(680px,92vw);max-height:90vh;overflow-y:auto;background:white;border-radius:12px;padding:20px}.modal-header,.modal-actions{display:flex;justify-content:space-between;align-items:center}.modal-header h2{margin:0}.modal-header button{border:0;background:none;font-size:24px;cursor:pointer}`,
-    `.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.form-grid label{display:grid;gap:6px;font-weight:650;font-size:13px}.form-grid input,.form-grid select,.form-grid textarea{border:1px solid #d7e0db;border-radius:8px;padding:9px}.form-grid .full{grid-column:1/-1}.modal-actions{margin-top:16px}.modal-actions button{border:1px solid #d7e0db;background:white;border-radius:8px;padding:10px 14px}.modal-actions .primary{border:0;background:#1d7554;color:white}.form-error{color:#a83a3a}`,
-    `@media(max-width:900px){.layout{grid-template-columns:1fr}.profile-grid{grid-template-columns:1fr 1fr}.detail-card.empty-detail{min-height:120px}}@media(max-width:600px){.page-header{align-items:flex-start}.toolbar{flex-direction:column}.layout{display:block}.detail-card{margin-top:12px}.profile-grid,.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}}`
+    `.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.form-grid label{display:grid;gap:6px;font-weight:650;font-size:13px}.form-grid input,.form-grid select,.form-grid textarea{border:1px solid #d7e0db;border-radius:8px;padding:10px;min-height:44px;background:white}.form-grid .full{grid-column:1/-1}.modal-actions{margin-top:16px;gap:8px}.modal-actions button{border:1px solid #d7e0db;background:white;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}.modal-actions .primary{border:0;background:#1d7554;color:white}.form-error{color:#a83a3a}`,
+    `@media(max-width:900px){.layout{grid-template-columns:1fr}.layout.has-selected .list-card{display:none}.mobile-back{display:inline-flex;align-items:center}.detail-card.empty-detail{display:none}.profile-grid{grid-template-columns:1fr 1fr}}@media(max-width:600px){.page-header{flex-direction:column;align-items:stretch;gap:12px}.page-header h1{font-size:24px}.toolbar{flex-direction:column;margin:16px 0}.toolbar input,.toolbar select{height:44px}.detail-card{padding:14px;min-height:auto}.detail-header{flex-direction:column}.detail-actions button{flex:1}.tabs button{flex:1;padding:12px 6px;font-size:14px}.profile-grid,.form-grid{grid-template-columns:1fr 1fr}.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}.modal{width:95vw;padding:16px}.modal-actions button{flex:1}}`
   ]
 })
 export class CustomersPageComponent {
@@ -276,6 +277,11 @@ export class CustomersPageComponent {
     const cached = this.api.getCachedDetail(customer.id);
     this.detail = cached || { customer, deliveries: [], payments: [], bills: [] };
     this.detailTrigger$.next(customer.id);
+  }
+
+  clearSelection(): void {
+    this.selected = null;
+    this.detail = null;
   }
 
   openDetailById(id: string): void {
