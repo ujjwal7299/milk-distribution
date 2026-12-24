@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends
 from config.database import get_database
 from controllers.payment_controller import object_id, serialize_payment
 from exceptions.api_exception import ApiException
+from helpers.customer_balance_helper import ensure_customer_balances, to_paise
 from helpers.date_helper import today_business_date
 from helpers.response_helper import success
 from middleware.auth_middleware import get_authenticated_supplier
@@ -35,13 +36,14 @@ async def list_billing(search: str = "", supplier: dict = Depends(get_authentica
 @router.post("/settle", status_code=201)
 async def settle_bill(request: SettleBillRequest, supplier: dict = Depends(get_authenticated_supplier)):
     customer_id = object_id(request.customer_id, "Customer")
-    customer = await customer_repo().find(supplier["_id"], str(customer_id))
+    database = get_database()
+    customer = await CustomerRepository(database).find(supplier["_id"], str(customer_id))
     if not customer:
         raise ApiException(404, "Customer not found")
 
+    await ensure_customer_balances(database, supplier["_id"], [customer])
+    due_paise = max(to_paise(customer.get("due_amount")), 0)
     amount_paise = int(round(request.amount * 100))
-    payments = payment_repo()
-    due_paise = await payments.customer_outstanding_paise(supplier["_id"], customer_id)
     if due_paise <= 0:
         raise ApiException(422, "This customer has no due amount to settle", {
             "amount": "Customer balance is already settled"
@@ -53,7 +55,7 @@ async def settle_bill(request: SettleBillRequest, supplier: dict = Depends(get_a
 
     payment_date = request.payment_date or today_business_date()
     reference = request.transaction_reference or "Bill settlement"
-    record = await payments.create(
+    record, updated_customer_doc = await PaymentRepository(database).create_with_customer(
         supplier["_id"],
         customer,
         amount_paise,
@@ -61,8 +63,7 @@ async def settle_bill(request: SettleBillRequest, supplier: dict = Depends(get_a
         request.payment_method,
         reference,
     )
-    fresh_customer = await customer_repo().find(supplier["_id"], str(customer_id)) or customer
-    updated_customer = await billing_repo().customer_bill(supplier["_id"], fresh_customer)
+    updated_customer = BillingRepository._build_customer_row(updated_customer_doc or customer)
     return success("Bill settled successfully", {
         "payment": serialize_payment(record),
         "customer": updated_customer,

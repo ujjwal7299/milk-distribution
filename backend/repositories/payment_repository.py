@@ -26,7 +26,15 @@ class PaymentRepository:
         await ensure_customer_balances(self.database, supplier_id, [customer])
         return max(to_paise(customer.get("due_amount")), 0)
 
-    async def create(self, supplier_id: ObjectId, customer: dict, amount_paise: int, payment_date: date, payment_method: str, reference: str) -> dict:
+    async def create_with_customer(
+        self,
+        supplier_id: ObjectId,
+        customer: dict,
+        amount_paise: int,
+        payment_date: date,
+        payment_method: str,
+        reference: str,
+    ) -> tuple[dict, dict | None]:
         now = datetime.now(timezone.utc)
         payment_datetime = datetime.combine(payment_date, time.min)
         paid_amount = round_rupees(amount_paise / 100)
@@ -44,12 +52,19 @@ class PaymentRepository:
         }
         result = await self.payments.insert_one(document)
         document["_id"] = result.inserted_id
-        await apply_customer_balance_delta(
+        updated_customer = await apply_customer_balance_delta(
             self.database,
             supplier_id,
             customer["_id"],
             paid_delta=paid_amount,
             last_payment_date=payment_datetime,
+            customer=customer,
+        )
+        return document, updated_customer
+
+    async def create(self, supplier_id: ObjectId, customer: dict, amount_paise: int, payment_date: date, payment_method: str, reference: str) -> dict:
+        document, _ = await self.create_with_customer(
+            supplier_id, customer, amount_paise, payment_date, payment_method, reference
         )
         return document
 

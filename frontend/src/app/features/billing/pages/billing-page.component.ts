@@ -50,7 +50,7 @@ import { BillingCustomer, BillingService } from '../services/billing.service';
           <strong>Action</strong>
         </div>
 
-        <div class="table-row" *ngFor="let customer of customers">
+        <div class="table-row" *ngFor="let customer of visibleCustomers; trackBy: trackByCustomerId">
           <span class="customer-cell">
             <strong>{{customer.name}}</strong>
             <small>{{customer.mobile}} · {{customer.status}}</small>
@@ -73,6 +73,11 @@ import { BillingCustomer, BillingService } from '../services/billing.service';
             </button>
           </span>
         </div>
+      </div>
+      <div class="show-more" *ngIf="!loading && customers.length > visibleLimit">
+        <button type="button" (click)="showMore()">
+          Show more ({{customers.length - visibleLimit}} remaining)
+        </button>
       </div>
     </section>
 
@@ -157,6 +162,7 @@ import { BillingCustomer, BillingService } from '../services/billing.service';
     `.customer-cell{display:grid;gap:3px}.customer-cell small{color:var(--muted);font-size:12px}`,
     `.row-actions{display:flex;justify-content:flex-start}`,
     `.loading,.empty{padding:24px;text-align:center;color:var(--muted)}`,
+    `.show-more{margin-top:12px;display:flex;justify-content:center}.show-more button{border:1px solid var(--border-strong);background:var(--surface-muted);color:var(--brand);border-radius:10px;padding:10px 16px;font-weight:650;cursor:pointer;min-height:42px}`,
     `.modal-backdrop{position:fixed;inset:0;background:rgba(15,36,28,.48);backdrop-filter:blur(3px);display:grid;place-items:center;padding:12px;z-index:60}`,
     `.modal{width:min(640px,92vw);max-height:88vh;overflow-y:auto;background:white;border-radius:16px;padding:22px;box-shadow:var(--shadow-md)}`,
     `.modal-header,.modal-actions{display:flex;justify-content:space-between;align-items:center}`,
@@ -180,6 +186,7 @@ export class BillingPageComponent implements OnInit {
 
   allCustomers: BillingCustomer[] = [];
   customers: BillingCustomer[] = [];
+  visibleLimit = 50;
   totalBilled = 0;
   totalPaid = 0;
   totalDue = 0;
@@ -224,8 +231,21 @@ export class BillingPageComponent implements OnInit {
     return remainingPaise / 100;
   }
 
+  get visibleCustomers(): BillingCustomer[] {
+    return this.customers.slice(0, this.visibleLimit);
+  }
+
+  trackByCustomerId(_: number, customer: BillingCustomer): string {
+    return customer.customer_id;
+  }
+
+  showMore(): void {
+    this.visibleLimit += 50;
+  }
+
   private applyFilter(): void {
     const term = this.searchText.trim().toLowerCase();
+    this.visibleLimit = 50;
     this.customers = term
       ? this.allCustomers.filter(c =>
           c.name.toLowerCase().includes(term) || c.mobile.toLowerCase().includes(term)

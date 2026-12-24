@@ -123,10 +123,12 @@ async def apply_customer_balance_delta(
     paid_delta: float = 0.0,
     last_payment_date: datetime | None = None,
     refresh_last_payment: bool = False,
+    customer: dict | None = None,
 ) -> dict | None:
     """Update customer rupee balance fields directly on the customers collection."""
     customers_col = database["customers"]
-    customer = await customers_col.find_one({"_id": customer_id, "supplier_id": supplier_id})
+    if customer is None:
+        customer = await customers_col.find_one({"_id": customer_id, "supplier_id": supplier_id})
     if not customer:
         return None
 
