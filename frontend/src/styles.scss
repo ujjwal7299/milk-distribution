@@ -59,9 +59,43 @@
 [data-theme="dark"] .modal,
 [data-theme="dark"] .form-card,
 [data-theme="dark"] .table-wrap,
-[data-theme="dark"] .summary-card {
-  background: var(--surface);
-  color: var(--text);
+[data-theme="dark"] .summary-card,
+[data-theme="dark"] .balance-row,
+[data-theme="dark"] .table-row,
+[data-theme="dark"] .row,
+[data-theme="dark"] .customer-row {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+
+[data-theme="dark"] .balance-row:hover,
+[data-theme="dark"] .customer-row:hover,
+[data-theme="dark"] .table-row:hover {
+  background: var(--surface-muted) !important;
+}
+
+[data-theme="dark"] .secondary-btn,
+[data-theme="dark"] .detail-actions button,
+[data-theme="dark"] .section-header button,
+[data-theme="dark"] .search-bar button,
+[data-theme="dark"] .row-actions button:not(.primary):not(.distributed):not(.danger),
+[data-theme="dark"] .amount-row button,
+[data-theme="dark"] .modal-actions button:not(.primary),
+[data-theme="dark"] .customer-item button {
+  background: var(--surface-muted) !important;
+  color: var(--text) !important;
+  border-color: var(--border-strong) !important;
+}
+
+[data-theme="dark"] .notes {
+  background: #2b2416 !important;
+  color: #f3e6c8 !important;
+}
+
+[data-theme="dark"] .advance,
+[data-theme="dark"] .advance-text {
+  color: #5cc8ff !important;
 }
 
 * {
