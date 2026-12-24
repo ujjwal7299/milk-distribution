@@ -12,6 +12,11 @@ class Settings(BaseSettings):
     cors_allowed_origins: str = "http://localhost:4200"
     cookie_secure: bool = False
     cookie_samesite: str = "lax"
+    brevo_api_key: str = ""
+    brevo_sender_email: str = ""
+    brevo_sender_name: str = "Milk Supplier"
+    password_reset_ttl_seconds: int = 900
+    password_reset_cooldown_seconds: int = 60
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

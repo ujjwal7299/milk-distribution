@@ -33,6 +33,14 @@ export class AuthService {
       }));
   }
 
+  forgotPassword(email: string): Observable<ApiResponse<null>> {
+    return this.http.post<ApiResponse<null>>(`${environment.apiUrl}/auth/forgot-password`, { email });
+  }
+
+  resetPassword(payload: { email: string; otp: string; new_password: string }): Observable<ApiResponse<null>> {
+    return this.http.post<ApiResponse<null>>(`${environment.apiUrl}/auth/reset-password`, payload);
+  }
+
   storeSupplier(supplier: Supplier): void {
     if (supplier) {
       localStorage.setItem('supplier', JSON.stringify(supplier));

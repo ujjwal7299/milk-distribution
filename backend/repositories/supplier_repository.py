@@ -60,3 +60,47 @@ class SupplierRepository:
             {"$set": payload},
             return_document=ReturnDocument.AFTER,
         )
+
+    async def set_reset_otp(
+        self,
+        supplier_id: ObjectId,
+        otp_hash: str,
+        expires_at: datetime,
+        requested_at: datetime,
+    ) -> None:
+        await self.suppliers.update_one(
+            {"_id": supplier_id},
+            {
+                "$set": {
+                    "reset_otp_hash": otp_hash,
+                    "reset_otp_expires_at": expires_at,
+                    "reset_otp_requested_at": requested_at,
+                    "reset_otp_attempts": 0,
+                    "updated_at": datetime.now(timezone.utc),
+                }
+            },
+        )
+
+    async def increment_reset_attempts(self, supplier_id: ObjectId) -> None:
+        await self.suppliers.update_one(
+            {"_id": supplier_id},
+            {"$inc": {"reset_otp_attempts": 1}},
+        )
+
+    async def reset_password(self, supplier_id: ObjectId, password_hash: str) -> None:
+        await self.suppliers.update_one(
+            {"_id": supplier_id},
+            {
+                "$set": {
+                    "password_hash": password_hash,
+                    "updated_at": datetime.now(timezone.utc),
+                },
+                "$unset": {
+                    "reset_otp_hash": "",
+                    "reset_otp_expires_at": "",
+                    "reset_otp_requested_at": "",
+                    "reset_otp_attempts": "",
+                },
+                "$inc": {"token_version": 1},
+            },
+        )

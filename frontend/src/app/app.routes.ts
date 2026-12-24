@@ -8,7 +8,8 @@ export const routes: Routes = [
   {
     path: '', component: AuthLayoutComponent, children: [
       { path: 'login', loadComponent: () => import('./features/auth/pages/login-page.component').then(m => m.LoginPageComponent) },
-      { path: 'register', loadComponent: () => import('./features/auth/pages/register-page.component').then(m => m.RegisterPageComponent) }
+      { path: 'register', loadComponent: () => import('./features/auth/pages/register-page.component').then(m => m.RegisterPageComponent) },
+      { path: 'forgot-password', loadComponent: () => import('./features/auth/pages/forgot-password-page.component').then(m => m.ForgotPasswordPageComponent) }
     ]
   },
   {

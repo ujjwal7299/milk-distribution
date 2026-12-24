@@ -1,6 +1,13 @@
+import hashlib
+import hmac
+import secrets
+from datetime import datetime, timedelta, timezone
+
 import bcrypt
 from config.database import get_database
+from config.settings import get_settings
 from exceptions.api_exception import ApiException
+from helpers.email_helper import send_password_reset_email
 from helpers.jwt_helper import create_access_token
 from repositories.supplier_repository import SupplierRepository
 
@@ -29,6 +36,63 @@ class AuthService:
 
         token = create_access_token(str(supplier["_id"]), supplier.get("token_version", 1))
         return self.public_supplier(supplier), token
+
+    @staticmethod
+    def _hash_otp(email: str, otp: str) -> str:
+        return hashlib.sha256(f"{email.lower()}:{otp}".encode("utf-8")).hexdigest()
+
+    async def request_password_reset(self, email: str) -> None:
+        normalized_email = email.lower().strip()
+        supplier = await self.repository.find_by_email(normalized_email)
+        if supplier is None or supplier.get("account_status", "inactive") != "active":
+            return
+
+        settings = get_settings()
+        now = datetime.now(timezone.utc)
+        last_requested = supplier.get("reset_otp_requested_at")
+        if last_requested is not None:
+            if last_requested.tzinfo is None:
+                last_requested = last_requested.replace(tzinfo=timezone.utc)
+            if (now - last_requested).total_seconds() < settings.password_reset_cooldown_seconds:
+                raise ApiException(429, "Please wait a minute before requesting another reset code")
+
+        otp = f"{secrets.randbelow(1_000_000):06d}"
+        otp_hash = self._hash_otp(normalized_email, otp)
+        expires_at = now + timedelta(seconds=settings.password_reset_ttl_seconds)
+
+        ttl_minutes = max(1, settings.password_reset_ttl_seconds // 60)
+        await send_password_reset_email(
+            to_email=supplier["email"],
+            to_name=supplier.get("full_name", ""),
+            otp=otp,
+            ttl_minutes=ttl_minutes,
+        )
+        await self.repository.set_reset_otp(supplier["_id"], otp_hash, expires_at, now)
+
+    async def reset_password_with_otp(self, email: str, otp: str, new_password: str) -> None:
+        normalized_email = email.lower().strip()
+        supplier = await self.repository.find_by_email(normalized_email)
+        if supplier is None or supplier.get("account_status", "inactive") != "active":
+            raise ApiException(422, "Invalid or expired reset code")
+
+        stored_hash = supplier.get("reset_otp_hash")
+        expires_at = supplier.get("reset_otp_expires_at")
+        attempts = int(supplier.get("reset_otp_attempts") or 0)
+        if not stored_hash or not expires_at or attempts >= 5:
+            raise ApiException(422, "Invalid or expired reset code")
+
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) > expires_at:
+            raise ApiException(422, "Reset code has expired. Please request a new one")
+
+        candidate_hash = self._hash_otp(normalized_email, otp.strip())
+        if not hmac.compare_digest(candidate_hash, stored_hash):
+            await self.repository.increment_reset_attempts(supplier["_id"])
+            raise ApiException(422, "Invalid or expired reset code")
+
+        password_hash = bcrypt.hashpw(new_password.encode(), bcrypt.gensalt()).decode()
+        await self.repository.reset_password(supplier["_id"], password_hash)
 
     @staticmethod
     def public_supplier(supplier: dict) -> dict:

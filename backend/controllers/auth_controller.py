@@ -4,7 +4,12 @@ from config.settings import get_settings
 from exceptions.api_exception import ApiException
 from helpers.response_helper import success
 from services.auth_service import AuthService
-from validators.auth_validator import LoginRequest, RegisterRequest
+from validators.auth_validator import (
+    ForgotPasswordRequest,
+    LoginRequest,
+    RegisterRequest,
+    ResetPasswordRequest,
+)
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -50,3 +55,15 @@ async def logout(response: Response):
     settings = get_settings()
     response.delete_cookie("auth_token", path="/", secure=settings.cookie_secure, samesite=settings.cookie_samesite)
     return success("Logout successful", None)
+
+
+@router.post("/forgot-password")
+async def forgot_password(request: ForgotPasswordRequest):
+    await AuthService().request_password_reset(str(request.email))
+    return success("If an account exists for this email, a 6-digit reset code has been sent.", None)
+
+
+@router.post("/reset-password")
+async def reset_password(request: ResetPasswordRequest):
+    await AuthService().reset_password_with_otp(str(request.email), request.otp, request.new_password)
+    return success("Password reset successful. Please sign in with your new password.", None)
