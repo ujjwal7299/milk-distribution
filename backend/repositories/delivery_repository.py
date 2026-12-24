@@ -70,27 +70,44 @@ class DeliveryRepository:
             "updated_at": now,
         }
         try:
-            previous = await self.deliveries.find_one_and_update(
-                {
-                    "supplier_id": supplier_id,
-                    "customer_id": customer["_id"],
-                    "delivery_date": delivery_dt,
-                    "delivery_slot": self.SLOT,
-                },
-                {"$set": payload, "$setOnInsert": {"created_at": now}},
-                upsert=True,
-                return_document=ReturnDocument.BEFORE,
-            )
-            record = await self.find_today(supplier_id, customer["_id"], delivery_date)
-            if not record:
-                raise RuntimeError("Unable to save delivery")
-            old_amount = round_rupees(previous.get("amount")) if previous else 0.0
-            delta_amount = round_rupees(amount - old_amount)
+            if source == "distributed":
+                record = await self.deliveries.find_one_and_update(
+                    {
+                        "supplier_id": supplier_id,
+                        "customer_id": customer["_id"],
+                        "delivery_date": delivery_dt,
+                        "delivery_slot": self.SLOT,
+                    },
+                    {"$set": payload, "$setOnInsert": {"created_at": now}},
+                    upsert=True,
+                    return_document=ReturnDocument.AFTER,
+                )
+                if not record:
+                    raise RuntimeError("Unable to save delivery")
+                delta_amount = round_rupees(amount)
+            else:
+                previous = await self.deliveries.find_one_and_update(
+                    {
+                        "supplier_id": supplier_id,
+                        "customer_id": customer["_id"],
+                        "delivery_date": delivery_dt,
+                        "delivery_slot": self.SLOT,
+                    },
+                    {"$set": payload, "$setOnInsert": {"created_at": now}},
+                    upsert=True,
+                    return_document=ReturnDocument.BEFORE,
+                )
+                record = {**previous, **payload} if previous else await self.find_today(supplier_id, customer["_id"], delivery_date)
+                if not record:
+                    raise RuntimeError("Unable to save delivery")
+                old_amount = round_rupees(previous.get("amount")) if previous else 0.0
+                delta_amount = round_rupees(amount - old_amount)
             await apply_customer_balance_delta(
                 self.database,
                 supplier_id,
                 customer["_id"],
                 billed_delta=delta_amount,
+                customer=customer,
             )
             return record
         except DuplicateKeyError:
