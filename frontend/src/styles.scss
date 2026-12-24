@@ -54,6 +54,14 @@
   color: var(--muted);
 }
 
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text) !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--surface-muted) inset !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
 [data-theme="dark"] .card,
 [data-theme="dark"] .panel,
 [data-theme="dark"] .modal,

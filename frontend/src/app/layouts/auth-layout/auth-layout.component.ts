@@ -12,7 +12,7 @@ import { RouterOutlet } from '@angular/router';
           <img class="brand-mark" src="icons/cow-logo.png" alt="PureDairy cow logo">
           <div>
             <h1>PureDairy</h1>
-            <p>Smart Dairy &amp; Milk Ledger — manage daily deliveries, advances, dues, and billing effortlessly.</p>
+            <p>Daily milk deliveries, advances, dues &amp; billing.</p>
           </div>
         </div>
       </section>
