@@ -15,6 +15,10 @@ export class AuthService {
     this.cache.setNamespace(this.getSupplier()?.id || null);
   }
 
+  sendRegistrationOtp(payload: { email: string; mobile_number: string; full_name: string }): Observable<ApiResponse<null>> {
+    return this.http.post<ApiResponse<null>>(`${environment.apiUrl}/auth/register/send-otp`, payload);
+  }
+
   register(payload: Record<string, string>): Observable<ApiResponse<Supplier>> {
     return this.http.post<ApiResponse<Supplier>>(`${environment.apiUrl}/auth/register`, payload, { withCredentials: true })
       .pipe(tap(result => this.storeSupplier(result.data)));

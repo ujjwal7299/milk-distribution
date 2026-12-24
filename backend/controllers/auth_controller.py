@@ -9,6 +9,7 @@ from validators.auth_validator import (
     LoginRequest,
     RegisterRequest,
     ResetPasswordRequest,
+    SendRegistrationOtpRequest,
 )
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -27,6 +28,16 @@ def set_auth_cookie(response: Response, token: str) -> None:
     )
 
 
+@router.post("/register/send-otp")
+async def send_registration_otp(request: SendRegistrationOtpRequest):
+    await AuthService().request_registration_otp(
+        str(request.email),
+        request.mobile_number,
+        request.full_name,
+    )
+    return success("Verification code sent to your email.", None)
+
+
 @router.post("/register", status_code=201)
 async def register(request: RegisterRequest, response: Response):
     supplier, token = await AuthService().register({
@@ -35,6 +46,7 @@ async def register(request: RegisterRequest, response: Response):
         "mobile": request.mobile_number,
         "email": str(request.email).lower(),
         "password": request.password,
+        "otp": request.otp,
         "address": request.address,
         "city": request.city,
         "state": request.state,

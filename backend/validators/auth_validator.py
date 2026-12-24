@@ -9,12 +9,36 @@ def normalize_mobile_number(value: str) -> str:
     return mobile
 
 
+def validate_six_digit_otp(value: str, label: str = "Verification code") -> str:
+    code = value.strip()
+    if not re.fullmatch(r"[0-9]{6}", code):
+        raise ValueError(f"{label} must be a 6-digit number")
+    return code
+
+
+class SendRegistrationOtpRequest(BaseModel):
+    email: EmailStr
+    mobile_number: str
+    full_name: str = ""
+
+    @field_validator("full_name")
+    @classmethod
+    def trim_name(cls, value: str) -> str:
+        return value.strip()
+
+    @field_validator("mobile_number")
+    @classmethod
+    def normalize_mobile(cls, value: str) -> str:
+        return normalize_mobile_number(value)
+
+
 class RegisterRequest(BaseModel):
     full_name: str = Field(min_length=1, max_length=100)
     business_name: str = ""
     mobile_number: str
     email: EmailStr
     password: str = Field(min_length=8, max_length=72)
+    otp: str = Field(min_length=6, max_length=6)
     address: str = ""
     city: str = ""
     state: str = ""
@@ -28,6 +52,11 @@ class RegisterRequest(BaseModel):
     @classmethod
     def normalize_mobile(cls, value: str) -> str:
         return normalize_mobile_number(value)
+
+    @field_validator("otp")
+    @classmethod
+    def validate_otp(cls, value: str) -> str:
+        return validate_six_digit_otp(value, "Verification code")
 
 
 class LoginRequest(BaseModel):

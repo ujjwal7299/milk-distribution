@@ -28,10 +28,17 @@ def _post_brevo_email(payload: dict, api_key: str) -> None:
         raise ApiException(503, "Email service is temporarily unavailable") from exc
 
 
-async def send_password_reset_email(to_email: str, to_name: str, otp: str, ttl_minutes: int) -> None:
+async def _send_brevo_email(
+    to_email: str,
+    to_name: str,
+    subject: str,
+    text_content: str,
+    html_content: str,
+    not_configured_message: str,
+) -> None:
     settings = get_settings()
     if not settings.brevo_api_key or not settings.brevo_sender_email:
-        raise ApiException(503, "Password reset email service is not configured")
+        raise ApiException(503, not_configured_message)
 
     payload = {
         "sender": {
@@ -39,19 +46,52 @@ async def send_password_reset_email(to_email: str, to_name: str, otp: str, ttl_m
             "email": settings.brevo_sender_email,
         },
         "to": [{"email": to_email, "name": to_name or to_email}],
-        "subject": "Your Milk Supplier Password Reset Code",
-        "textContent": (
+        "subject": subject,
+        "textContent": text_content,
+        "htmlContent": html_content,
+    }
+    await asyncio.to_thread(_post_brevo_email, payload, settings.brevo_api_key)
+
+
+async def send_password_reset_email(to_email: str, to_name: str, otp: str, ttl_minutes: int) -> None:
+    await _send_brevo_email(
+        to_email=to_email,
+        to_name=to_name,
+        subject="Your Milk Supplier Password Reset Code",
+        text_content=(
             f"Hi {to_name or 'Supplier'},\n\n"
             f"Your password reset code is: {otp}\n"
             f"This code expires in {ttl_minutes} minutes.\n\n"
             "If you did not request this, you can safely ignore this email."
         ),
-        "htmlContent": (
+        html_content=(
             f"<p>Hi {to_name or 'Supplier'},</p>"
             "<p>Use this 6-digit code to reset your Milk Supplier password:</p>"
             f"<p style=\"font-size:24px;font-weight:700;letter-spacing:4px;color:#17694a;\">{otp}</p>"
             f"<p>This code expires in {ttl_minutes} minutes.</p>"
             "<p style=\"color:#607269;font-size:13px;\">If you did not request this, you can ignore this email.</p>"
         ),
-    }
-    await asyncio.to_thread(_post_brevo_email, payload, settings.brevo_api_key)
+        not_configured_message="Password reset email service is not configured",
+    )
+
+
+async def send_registration_otp_email(to_email: str, to_name: str, otp: str, ttl_minutes: int) -> None:
+    await _send_brevo_email(
+        to_email=to_email,
+        to_name=to_name,
+        subject="Verify Your Milk Supplier Email",
+        text_content=(
+            f"Hi {to_name or 'Supplier'},\n\n"
+            f"Your email verification code is: {otp}\n"
+            f"This code expires in {ttl_minutes} minutes.\n\n"
+            "Enter this code to complete creating your Milk Supplier account."
+        ),
+        html_content=(
+            f"<p>Hi {to_name or 'Supplier'},</p>"
+            "<p>Use this 6-digit code to verify your email and create your Milk Supplier account:</p>"
+            f"<p style=\"font-size:24px;font-weight:700;letter-spacing:4px;color:#17694a;\">{otp}</p>"
+            f"<p>This code expires in {ttl_minutes} minutes.</p>"
+            "<p style=\"color:#607269;font-size:13px;\">If you did not request this, you can ignore this email.</p>"
+        ),
+        not_configured_message="Email verification service is not configured",
+    )

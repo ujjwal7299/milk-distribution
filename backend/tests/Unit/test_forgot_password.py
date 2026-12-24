@@ -44,10 +44,13 @@ class FakeSuppliersCollection:
 class FakeDatabase:
     def __init__(self, suppliers: FakeSuppliersCollection):
         self.suppliers = suppliers
+        self.email_verifications = FakeSuppliersCollection()
 
     def __getitem__(self, name: str):
         if name == "suppliers":
             return self.suppliers
+        if name == "email_verifications":
+            return self.email_verifications
         raise KeyError(name)
 
 

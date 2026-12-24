@@ -7,10 +7,17 @@ from pymongo import ReturnDocument
 class SupplierRepository:
     def __init__(self, database: AsyncIOMotorDatabase):
         self.suppliers = database["suppliers"]
+        self.email_verifications = database["email_verifications"]
 
     async def ensure_indexes(self) -> None:
         await self.suppliers.create_index("email", unique=True, name="unique_supplier_email")
         await self.suppliers.create_index("mobile", unique=True, name="unique_supplier_mobile")
+        await self.email_verifications.create_index("email", unique=True, name="unique_verification_email")
+        await self.email_verifications.create_index(
+            "expires_at",
+            expireAfterSeconds=0,
+            name="email_verification_ttl",
+        )
 
     async def find_by_email(self, email: str) -> dict | None:
         return await self.suppliers.find_one({"email": email.lower()})
@@ -104,3 +111,36 @@ class SupplierRepository:
                 "$inc": {"token_version": 1},
             },
         )
+
+    async def find_email_verification(self, email: str) -> dict | None:
+        return await self.email_verifications.find_one({"email": email.lower()})
+
+    async def upsert_email_verification(
+        self,
+        email: str,
+        otp_hash: str,
+        expires_at: datetime,
+        requested_at: datetime,
+    ) -> None:
+        await self.email_verifications.update_one(
+            {"email": email.lower()},
+            {
+                "$set": {
+                    "email": email.lower(),
+                    "otp_hash": otp_hash,
+                    "expires_at": expires_at,
+                    "requested_at": requested_at,
+                    "attempts": 0,
+                }
+            },
+            upsert=True,
+        )
+
+    async def increment_email_verification_attempts(self, email: str) -> None:
+        await self.email_verifications.update_one(
+            {"email": email.lower()},
+            {"$inc": {"attempts": 1}},
+        )
+
+    async def delete_email_verification(self, email: str) -> None:
+        await self.email_verifications.delete_one({"email": email.lower()})
