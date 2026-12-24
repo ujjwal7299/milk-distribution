@@ -4,6 +4,8 @@ from datetime import datetime, timezone
 from bson import ObjectId
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
+from helpers.customer_balance_helper import apply_customer_balance_delta, round_rupees
+
 
 class CustomerRepository:
     def __init__(self, database: AsyncIOMotorDatabase):
@@ -24,12 +26,15 @@ class CustomerRepository:
 
     async def create(self, supplier_id: ObjectId, data: dict) -> dict:
         now = datetime.now(timezone.utc)
+        opening_balance = max(round_rupees(data.get("opening_balance")), 0.0)
         document = {
             **data,
             "supplier_id": supplier_id,
-            "total_billed": 0.0,
+            "opening_balance": opening_balance,
+            "total_billed": opening_balance,
             "total_paid": 0.0,
-            "due_amount": 0.0,
+            "due_amount": opening_balance,
+            "advance_amount": 0.0,
             "last_payment_date": None,
             "created_at": now,
             "updated_at": now,
@@ -49,12 +54,29 @@ class CustomerRepository:
             customer_object_id = ObjectId(customer_id)
         except Exception:
             return None
+        existing = await self.customers.find_one({"supplier_id": supplier_id, "_id": customer_object_id})
+        if not existing:
+            return None
+        opening_delta = 0.0
+        if "opening_balance" in data:
+            new_opening = max(round_rupees(data["opening_balance"]), 0.0)
+            old_opening = max(round_rupees(existing.get("opening_balance")), 0.0)
+            data["opening_balance"] = new_opening
+            opening_delta = round_rupees(new_opening - old_opening)
         data["updated_at"] = datetime.now(timezone.utc)
         result = await self.customers.find_one_and_update(
             {"supplier_id": supplier_id, "_id": customer_object_id},
             {"$set": data},
             return_document=True,
         )
+        if result and opening_delta != 0.0:
+            result = await apply_customer_balance_delta(
+                self.database,
+                supplier_id,
+                customer_object_id,
+                billed_delta=opening_delta,
+                customer=result,
+            )
         return result
 
     async def delete(self, supplier_id: ObjectId, customer_id: str) -> bool:

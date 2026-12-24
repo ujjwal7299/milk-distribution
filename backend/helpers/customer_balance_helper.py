@@ -35,6 +35,7 @@ async def ensure_customer_balances(
         if "total_billed" not in c
         or "total_paid" not in c
         or "due_amount" not in c
+        or "advance_amount" not in c
         or any(field in c for field in LEGACY_PAISE_FIELDS)
     ]
     if not needs_init:
@@ -95,10 +96,12 @@ async def ensure_customer_balances(
             total_paid = max(total_paid, 0.0)
 
         due_amount = round_rupees(max(total_billed - total_paid, 0.0))
+        advance_amount = round_rupees(max(total_paid - total_billed, 0.0))
         fields = {
             "total_billed": total_billed,
             "total_paid": total_paid,
             "due_amount": due_amount,
+            "advance_amount": advance_amount,
             "last_payment_date": last_payment_date,
         }
         unset_fields = {field: "" for field in LEGACY_PAISE_FIELDS if field in customer}
@@ -138,11 +141,13 @@ async def apply_customer_balance_delta(
     billed_paise = max(to_paise(customer.get("total_billed")) + to_paise(billed_delta), 0)
     paid_paise = max(to_paise(customer.get("total_paid")) + to_paise(paid_delta), 0)
     due_paise = max(billed_paise - paid_paise, 0)
+    advance_paise = max(paid_paise - billed_paise, 0)
 
     final_set: dict = {
         "total_billed": round_rupees(billed_paise / 100),
         "total_paid": round_rupees(paid_paise / 100),
         "due_amount": round_rupees(due_paise / 100),
+        "advance_amount": round_rupees(advance_paise / 100),
         "updated_at": now,
     }
 

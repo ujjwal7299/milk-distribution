@@ -72,8 +72,10 @@ import { DashboardCustomer, DashboardData, DeliveryService } from '../../deliver
                 <button type="button" (click)="cancelAdjust()">Cancel</button>
               </ng-template>
             </span>
-            <span class="amount" [class.due-text]="customer.outstanding_amount > 0">
-              ₹{{customer.outstanding_amount | number:'1.2-2'}}
+            <span class="amount" [class.due-text]="customer.outstanding_amount > 0" [class.advance-text]="customer.outstanding_amount === 0 && (customer.advance_amount || 0) > 0">
+              <ng-container *ngIf="customer.outstanding_amount > 0">₹{{customer.outstanding_amount | number:'1.2-2'}}</ng-container>
+              <ng-container *ngIf="customer.outstanding_amount === 0 && (customer.advance_amount || 0) > 0">Adv ₹{{(customer.advance_amount || 0) | number:'1.2-2'}}</ng-container>
+              <ng-container *ngIf="customer.outstanding_amount === 0 && !(customer.advance_amount || 0)">₹0.00</ng-container>
             </span>
           </div>
         </div>
@@ -97,7 +99,7 @@ import { DashboardCustomer, DashboardData, DeliveryService } from '../../deliver
     `.table-row:hover:not(.table-head){background:#f9fcfa}`,
     `.table-row:last-child{border-bottom:0}.table-head{background:var(--surface-muted);color:var(--muted);font-size:13px}.table-row span{display:grid;gap:4px}.table-row small{color:var(--brand);font-size:12px}`,
     `.table-row span.row-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.row-actions button{padding:6px 11px;font-size:13px;white-space:nowrap;flex:0 0 auto;min-height:36px}.row-actions input{width:72px;height:36px;border:1px solid var(--border-strong);border-radius:8px;padding:0 8px}`,
-    `.amount{font-weight:800;text-align:right}.due-text{color:var(--danger) !important}.loading,.empty{padding:24px;text-align:center;color:var(--muted)}`,
+    `.amount{font-weight:800;text-align:right}.due-text{color:var(--danger) !important}.advance-text{color:#0f5f8c !important}.loading,.empty{padding:24px;text-align:center;color:var(--muted)}`,
     `button:disabled{opacity:.55;cursor:not-allowed}`,
     `@media(max-width:1100px){.table-row{grid-template-columns:1.2fr 0.9fr 0.7fr 0.8fr 1.3fr 0.9fr}}`,
     `@media(max-width:768px){.dashboard h1{font-size:23px}.cards{grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}.cards article{padding:14px;gap:5px}.cards span{font-size:12px}.cards strong{font-size:21px}.customer-section{margin-top:14px;padding:14px}.search-bar{flex-wrap:wrap}.search-bar input{min-width:100%}.search-bar button{flex:1;min-height:44px}.customer-table{border:0;overflow:visible}.table-head{display:none}.table-row{grid-template-columns:1fr auto;gap:6px 12px;padding:14px;border:1px solid var(--border);border-radius:12px;margin-bottom:10px;background:#fff;box-shadow:var(--shadow-sm)}.table-row:last-child{border-bottom:1px solid var(--border);margin-bottom:0}.table-row>span:nth-child(1){grid-column:1;grid-row:1}.table-row>span.amount{grid-column:2;grid-row:1;text-align:right;font-size:16px;align-self:start}.table-row>span:nth-child(2){grid-column:1;grid-row:2;color:var(--muted);font-size:13px}.table-row>span:nth-child(3),.table-row>span:nth-child(4){display:inline-block;font-size:13px;color:var(--muted)}.table-row>span:nth-child(3){grid-column:1;grid-row:3}.table-row>span:nth-child(4){grid-column:2;grid-row:3;text-align:right}.table-row span.row-actions{grid-column:1 / -1;grid-row:4;margin-top:6px;display:flex;gap:8px}.row-actions button{flex:1;min-height:44px;font-size:14px;padding:8px 12px}.row-actions input{flex:1;height:44px;min-width:80px}}`
@@ -167,14 +169,18 @@ export class DashboardPageComponent implements OnInit {
     const qtyDelta = Number((record.quantity - (customer.today_quantity || 0)).toFixed(3));
     const amtDelta = Number((record.amount - (customer.today_amount || 0)).toFixed(2));
     const newTotal = Math.max(Number((customer.total_amount + amtDelta).toFixed(2)), 0);
-    const newDue = Math.max(Number((customer.outstanding_amount + amtDelta).toFixed(2)), 0);
+    const netDiff = Number((newTotal - customer.paid_amount).toFixed(2));
+    const newDue = Math.max(netDiff, 0);
+    const newAdvance = Math.max(-netDiff, 0);
+    const dueDelta = Number((newDue - customer.outstanding_amount).toFixed(2));
     const updatedRow: DashboardCustomer = {
       ...customer,
       today_quantity: record.quantity,
       today_amount: record.amount,
       distributed_today: distributedToday,
       total_amount: newTotal,
-      outstanding_amount: newDue
+      outstanding_amount: newDue,
+      advance_amount: newAdvance
     };
     this.customers = this.customers.map(c => c.id === customer.id ? updatedRow : c);
     if (this.data) {
@@ -182,7 +188,7 @@ export class DashboardPageComponent implements OnInit {
         ...this.data,
         today_delivery_liters: Math.max(Number((this.data.today_delivery_liters + qtyDelta).toFixed(3)), 0),
         today_sales: Math.max(Number((this.data.today_sales + amtDelta).toFixed(2)), 0),
-        outstanding: Math.max(Number((this.data.outstanding + amtDelta).toFixed(2)), 0),
+        outstanding: Math.max(Number((this.data.outstanding + dueDelta).toFixed(2)), 0),
         customers: this.data.customers.map(c => c.id === customer.id ? updatedRow : c)
       };
       if (!this.appliedSearch) {

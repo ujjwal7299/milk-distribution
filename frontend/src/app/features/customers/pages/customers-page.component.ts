@@ -50,9 +50,11 @@ import { Customer, CustomerDetail, CustomerService } from '../services/customer.
         <div><span>Price</span><strong>₹{{detail.customer.individual_milk_price}}/L</strong></div>
         <div><span>Schedule</span><strong>{{detail.customer.delivery_schedule}}</strong></div>
         <div><span>Taking milk since</span><strong>{{(detail.customer.created_at | date:'dd MMM yyyy') || '—'}}</strong></div>
+        <div><span>Opening balance</span><strong>₹{{(detail.customer.opening_balance || 0) | number:'1.2-2'}}</strong></div>
         <div><span>Total billed</span><strong>₹{{(detail.billing?.billed_amount || 0) | number:'1.2-2'}}</strong></div>
         <div><span>Total paid</span><strong class="paid-text">₹{{(detail.billing?.paid_amount || 0) | number:'1.2-2'}}</strong></div>
         <div><span>Due amount</span><strong class="due-text">₹{{(detail.billing?.due_amount || 0) | number:'1.2-2'}}</strong></div>
+        <div *ngIf="(detail.billing?.advance_amount || 0) > 0"><span>Advance credit</span><strong class="advance-text">₹{{(detail.billing?.advance_amount || 0) | number:'1.2-2'}}</strong></div>
       </div>
 
       <div class="tabs">
@@ -103,6 +105,7 @@ import { Customer, CustomerDetail, CustomerService } from '../services/customer.
         <label>Milk type<input formControlName="milk_type" placeholder="Cow"></label>
         <label>Default quantity (L)<input type="number" step="0.25" formControlName="default_quantity"></label>
         <label>Price per litre (₹)<input type="number" step="0.01" formControlName="individual_milk_price"></label>
+        <label>Opening balance (₹)<input type="number" min="0" step="0.01" formControlName="opening_balance" placeholder="0"></label>
         <label>Schedule<select formControlName="delivery_schedule"><option value="daily">Daily</option><option value="morning">Morning only</option><option value="evening">Evening only</option><option value="custom">Custom</option></select></label>
         <label>Status<select formControlName="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
         <label class="full">Notes<textarea formControlName="notes" rows="3"></textarea></label>
@@ -121,7 +124,7 @@ import { Customer, CustomerDetail, CustomerService } from '../services/customer.
     `.customer-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #edf2ef;cursor:pointer}.customer-row:hover,.customer-row.selected{background:var(--brand-soft)}`,
     `.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#daf0e4;color:var(--brand);font-weight:800}.customer-info{display:grid;gap:2px}.customer-info span{color:var(--muted);font-size:13px}.status{font-size:12px;font-weight:600;background:var(--brand-soft);color:var(--brand);border-radius:20px;padding:4px 10px}.status.inactive{background:#eef1ef;color:var(--muted)}`,
     `.detail-card{padding:20px}.mobile-back{display:none;margin-bottom:12px;border:1px solid var(--border);background:var(--surface-muted);color:var(--brand);border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;min-height:40px}.detail-header{display:flex;justify-content:space-between;gap:12px}.detail-header h2{margin:0}.detail-header p{color:var(--muted)}.detail-actions{display:flex;gap:8px;flex-wrap:wrap}.detail-actions button{border:1px solid var(--border-strong);background:white;border-radius:10px;padding:8px 12px;color:var(--text);font-weight:600;cursor:pointer;min-height:40px}`,
-    `.profile-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}.profile-grid div{background:var(--surface-muted);border:1px solid #e9f0ec;border-radius:10px;padding:12px;display:grid}.profile-grid span{color:var(--muted);font-size:12px}.profile-grid strong{margin-top:5px}.paid-text{color:var(--brand)}.due-text{color:var(--danger)}`,
+    `.profile-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}.profile-grid div{background:var(--surface-muted);border:1px solid #e9f0ec;border-radius:10px;padding:12px;display:grid}.profile-grid span{color:var(--muted);font-size:12px}.profile-grid strong{margin-top:5px}.paid-text{color:var(--brand)}.due-text{color:var(--danger)}.advance-text{color:#0f5f8c}`,
     `.tabs{display:flex;border-bottom:1px solid var(--border)}.tabs button{border:0;background:none;padding:10px 14px;cursor:pointer;color:var(--muted);font-weight:600}.tabs button.active{color:var(--brand);border-bottom:2px solid var(--brand);font-weight:700}`,
     `.history-row{display:flex;justify-content:space-between;align-items:center;padding:12px 4px;border-bottom:1px solid #edf2ef}.history-row div{display:grid}.history-row span{color:var(--muted);font-size:12px}`,
     `.empty,.loading,.empty-detail{display:grid;place-items:center;color:var(--muted)}.notes{background:#fff8e7;border-radius:10px;padding:12px}`,
@@ -156,6 +159,7 @@ export class CustomersPageComponent {
     address: '', milk_type: 'Cow',
     default_quantity: [1, [Validators.required, Validators.min(0.1)]],
     individual_milk_price: [0, [Validators.required, Validators.min(0.01)]],
+    opening_balance: [0, [Validators.required, Validators.min(0)]],
     delivery_schedule: ['daily' as 'daily' | 'morning' | 'evening' | 'custom'],
     status: ['active' as 'active' | 'inactive'], notes: ''
   });
@@ -231,13 +235,13 @@ export class CustomersPageComponent {
 
   openCreate(): void {
     this.editingId = null; this.error = '';
-    this.form.reset({ name:'', mobile_number:'', address:'', milk_type:'Cow', default_quantity:1, individual_milk_price:0, delivery_schedule:'daily', status:'active', notes:'' });
+    this.form.reset({ name:'', mobile_number:'', address:'', milk_type:'Cow', default_quantity:1, individual_milk_price:0, opening_balance:0, delivery_schedule:'daily', status:'active', notes:'' });
     this.showForm = true;
   }
 
   openEdit(customer: Customer): void {
     this.editingId = customer.id; this.error = '';
-    this.form.reset({ name:customer.name, mobile_number:customer.mobile, address:customer.address || '', milk_type:customer.milk_type, default_quantity:customer.default_quantity, individual_milk_price:customer.individual_milk_price, delivery_schedule:customer.delivery_schedule, status:customer.status, notes:customer.notes || '' });
+    this.form.reset({ name:customer.name, mobile_number:customer.mobile, address:customer.address || '', milk_type:customer.milk_type, default_quantity:customer.default_quantity, individual_milk_price:customer.individual_milk_price, opening_balance:customer.opening_balance || 0, delivery_schedule:customer.delivery_schedule, status:customer.status, notes:customer.notes || '' });
     this.showForm = true;
   }
 

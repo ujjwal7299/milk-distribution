@@ -17,6 +17,10 @@ class BillingRepository:
             round_rupees(customer["due_amount"]) if "due_amount" in customer else round_rupees(billed_amount - paid_amount),
             0.0,
         )
+        advance_amount = max(
+            round_rupees(customer["advance_amount"]) if "advance_amount" in customer else round_rupees(paid_amount - billed_amount),
+            0.0,
+        )
         return {
             "customer_id": str(customer["_id"]),
             "name": customer.get("name", ""),
@@ -29,6 +33,8 @@ class BillingRepository:
             "paid_amount": paid_amount,
             "due_paise": to_paise(due_amount),
             "due_amount": due_amount,
+            "advance_paise": to_paise(advance_amount),
+            "advance_amount": advance_amount,
             "last_payment_date": iso_date(customer.get("last_payment_date")),
         }
 
@@ -41,6 +47,7 @@ class BillingRepository:
             "total_billed": 1,
             "total_paid": 1,
             "due_amount": 1,
+            "advance_amount": 1,
             "last_payment_date": 1,
             "total_billed_paise": 1,
             "total_paid_paise": 1,
@@ -52,6 +59,7 @@ class BillingRepository:
         total_billed_paise = 0
         total_paid_paise = 0
         total_due_paise = 0
+        total_advance_paise = 0
 
         search_lower = search.strip().lower()
         rows = []
@@ -61,6 +69,7 @@ class BillingRepository:
             total_billed_paise += row["billed_paise"]
             total_paid_paise += row["paid_paise"]
             total_due_paise += row["due_paise"]
+            total_advance_paise += row["advance_paise"]
 
             if search_lower:
                 name_match = search_lower in row["name"].lower()
@@ -73,6 +82,7 @@ class BillingRepository:
             "total_billed_paise": total_billed_paise,
             "total_paid_paise": total_paid_paise,
             "total_due_paise": total_due_paise,
+            "total_advance_paise": total_advance_paise,
             "customers": rows,
         }
 

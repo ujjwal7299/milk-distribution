@@ -13,6 +13,7 @@ export interface Customer {
   milk_type: string;
   default_quantity: number;
   individual_milk_price: number;
+  opening_balance?: number;
   delivery_schedule: 'daily' | 'morning' | 'evening' | 'custom';
   status: 'active' | 'inactive';
   notes: string;
@@ -31,6 +32,8 @@ export interface CustomerDetail {
     paid_amount: number;
     due_paise: number;
     due_amount: number;
+    advance_paise?: number;
+    advance_amount?: number;
   };
 }
 

@@ -13,6 +13,7 @@ export interface DashboardCustomer extends Customer {
   total_amount: number;
   paid_amount: number;
   outstanding_amount: number;
+  advance_amount?: number;
 }
 
 export interface DashboardData {

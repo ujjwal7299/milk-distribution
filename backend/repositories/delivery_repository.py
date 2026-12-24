@@ -143,6 +143,7 @@ class DeliveryRepository:
             "total_billed": 1,
             "total_paid": 1,
             "due_amount": 1,
+            "advance_amount": 1,
             "last_payment_date": 1,
             "total_billed_paise": 1,
             "total_paid_paise": 1,
@@ -181,6 +182,10 @@ class DeliveryRepository:
                 round_rupees(customer["due_amount"]) if "due_amount" in customer else round_rupees(total_amount - paid_amount),
                 0.0,
             )
+            advance_amount = max(
+                round_rupees(customer["advance_amount"]) if "advance_amount" in customer else round_rupees(paid_amount - total_amount),
+                0.0,
+            )
             due_paise = to_paise(due_amount)
             today_quantity = round(float(stats.get("today_quantity") or 0), 3)
             today_amount = round(float(stats.get("today_amount") or 0), 2)
@@ -199,6 +204,7 @@ class DeliveryRepository:
                 "total_amount": total_amount,
                 "paid_amount": paid_amount,
                 "outstanding_amount": due_amount,
+                "advance_amount": advance_amount,
             })
 
         summary = {

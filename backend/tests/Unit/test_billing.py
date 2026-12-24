@@ -13,8 +13,10 @@ import controllers.billing_controller as billing_controller  # noqa: E402
 import controllers.customer_controller as customer_controller  # noqa: E402
 import controllers.delivery_controller as delivery_controller  # noqa: E402
 import controllers.payment_controller as payment_controller  # noqa: E402
+import controllers.report_controller as report_controller  # noqa: E402
 from exceptions.api_exception import ApiException  # noqa: E402
 from validators.billing_validator import SettleBillRequest  # noqa: E402
+from validators.customer_validator import CustomerRequest  # noqa: E402
 from validators.delivery_validator import AdjustQuantityRequest, DistributeRequest  # noqa: E402
 
 
@@ -288,6 +290,7 @@ class BillingEndpointTests(unittest.TestCase):
         customer_controller.get_database = lambda: self.fake_db
         delivery_controller.get_database = lambda: self.fake_db
         payment_controller.get_database = lambda: self.fake_db
+        report_controller.get_database = lambda: self.fake_db
         self._orig_gather = asyncio.gather
 
         async def _seq_gather(*coros):
@@ -324,15 +327,7 @@ class BillingEndpointTests(unittest.TestCase):
         self.assertEqual(len(search_data["customers"]), 1)
         self.assertEqual(search_data["customers"][0]["name"], "Priya Verma")
 
-        # 3. Overpayment rejected
-        with self.assertRaises(ApiException) as over_err:
-            run_coro(billing_controller.settle_bill(
-                SettleBillRequest(customer_id=str(self.customer_a_id), amount=350.0, payment_method="cash"),
-                supplier=self.supplier,
-            ))
-        self.assertEqual(over_err.exception.status_code, 422)
-
-        # 4. Partial settlement updates customer collection directly
+        # 3. Partial settlement updates customer collection directly
         settle_res = run_coro(billing_controller.settle_bill(
             SettleBillRequest(
                 customer_id=str(self.customer_a_id),
@@ -437,6 +432,84 @@ class BillingEndpointTests(unittest.TestCase):
         self.assertEqual(chotu_doc["total_billed"], 150.0)
         self.assertEqual(chotu_doc["due_amount"], 150.0)
         self.assertNotIn("due_paise", chotu_doc)
+
+    def test_customer_opening_balance_reflects_everywhere(self):
+        created = run_coro(customer_controller.create_customer(
+            CustomerRequest(
+                name="Suresh",
+                mobile_number="9988776655",
+                milk_type="Cow",
+                default_quantity=1.0,
+                individual_milk_price=60.0,
+                opening_balance=500.0,
+            ),
+            supplier=self.supplier,
+        ))["data"]
+        cid = created["id"]
+        self.assertEqual(created["opening_balance"], 500.0)
+        self.assertEqual(created["total_billed"], 500.0)
+        self.assertEqual(created["due_amount"], 500.0)
+
+        # Dashboard
+        dash = run_coro(delivery_controller.dashboard_summary(search="Suresh", supplier=self.supplier))["data"]
+        self.assertEqual(dash["customers"][0]["outstanding_amount"], 500.0)
+
+        # Billing
+        bill = run_coro(billing_controller.list_billing(search="Suresh", supplier=self.supplier))["data"]["customers"][0]
+        self.assertEqual(bill["billed_amount"], 500.0)
+        self.assertEqual(bill["due_amount"], 500.0)
+
+        # Payments
+        pay_summary = run_coro(payment_controller.list_payments(customer_id=None, search="", date=None, supplier=self.supplier))["data"]
+        suresh_bal = next(b for b in pay_summary["customer_balances"] if b["customer_id"] == cid)
+        self.assertEqual(suresh_bal["outstanding_paise"], 50000)
+
+        # Reports
+        rep = run_coro(report_controller.customer_45_day_report(cid, supplier=self.supplier))["data"]
+        self.assertEqual(rep["opening_balance"], 500.0)
+        self.assertEqual(rep["closing_balance"], 500.0)
+
+        # Settle ₹200 of opening balance -> ₹300 due
+        settled = run_coro(billing_controller.settle_bill(
+            SettleBillRequest(customer_id=cid, amount=200.0, payment_method="cash"),
+            supplier=self.supplier,
+        ))["data"]["customer"]
+        self.assertEqual(settled["due_amount"], 300.0)
+
+    def test_advance_payment_and_consumption_on_delivery(self):
+        # customer_b (Priya Verma) has 160 billed, 0 paid -> pay 250 via settle_bill => 90 advance
+        settle_res = run_coro(billing_controller.settle_bill(
+            SettleBillRequest(
+                customer_id=str(self.customer_b_id),
+                amount=250.0,
+                payment_method="cash",
+            ),
+            supplier=self.supplier,
+        ))["data"]["customer"]
+        self.assertEqual(settle_res["due_amount"], 0.0)
+        self.assertEqual(settle_res["advance_amount"], 90.0)
+
+        # Billing summary & payments summary reflect advance_paise
+        billing_data = run_coro(billing_controller.list_billing(search="Priya", supplier=self.supplier))["data"]
+        self.assertEqual(billing_data["total_advance_paise"], 9000)
+        priya_bill = billing_data["customers"][0]
+        self.assertEqual(priya_bill["due_paise"], 0)
+        self.assertEqual(priya_bill["advance_paise"], 9000)
+
+        pay_data = run_coro(payment_controller.list_payments(customer_id=None, search="", date=None, supplier=self.supplier))["data"]
+        self.assertEqual(pay_data["total_advance_paise"], 9000)
+
+        # Distribute today (+1L * 80 = +80): consumes 80 advance, leaving 10 advance and 0 due
+        run_coro(delivery_controller.distribute(DistributeRequest(customer_id=str(self.customer_b_id)), supplier=self.supplier))
+        priya_doc = run_coro(self.fake_db["customers"].find_one({"_id": self.customer_b_id}))
+        self.assertEqual(priya_doc["advance_amount"], 10.0)
+        self.assertEqual(priya_doc["due_amount"], 0.0)
+
+        # Adjust quantity to 2L (+1L * 80 = +80): consumes remaining 10 advance, leaving 70 due
+        run_coro(delivery_controller.adjust_quantity(AdjustQuantityRequest(customer_id=str(self.customer_b_id), quantity=2.0), supplier=self.supplier))
+        priya_doc = run_coro(self.fake_db["customers"].find_one({"_id": self.customer_b_id}))
+        self.assertEqual(priya_doc["advance_amount"], 0.0)
+        self.assertEqual(priya_doc["due_amount"], 70.0)
 
 
 if __name__ == "__main__":

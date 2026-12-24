@@ -10,6 +10,7 @@ class CustomerRequest(BaseModel):
     milk_type: str = "Cow"
     default_quantity: float = Field(gt=0, le=100)
     individual_milk_price: float = Field(gt=0)
+    opening_balance: float = Field(default=0, ge=0)
     delivery_schedule: Literal["daily", "morning", "evening", "custom"] = "daily"
     status: Literal["active", "inactive"] = "active"
     notes: str = ""

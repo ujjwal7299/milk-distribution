@@ -18,6 +18,8 @@ export interface BillingCustomer {
   paid_amount: number;
   due_paise: number;
   due_amount: number;
+  advance_paise?: number;
+  advance_amount?: number;
   last_payment_date: string | null;
 }
 
@@ -25,6 +27,7 @@ export interface BillingData {
   total_billed_paise: number;
   total_paid_paise: number;
   total_due_paise: number;
+  total_advance_paise?: number;
   customers: BillingCustomer[];
 }
 

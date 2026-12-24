@@ -45,7 +45,8 @@ class CustomerReportRepository:
         ]):
             opening_paid = int(record.get("total") or 0)
 
-        opening_balance = max(opening_billed - opening_paid, 0)
+        customer_opening_paise = max(to_paise(customer.get("opening_balance")), 0)
+        opening_balance = max(customer_opening_paise + opening_billed - opening_paid, 0)
         daily: dict[str, dict] = {}
         cursor = start_date
         while cursor <= today:

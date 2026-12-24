@@ -84,20 +84,16 @@ async def create_payment(request: PaymentRequest, supplier: dict = Depends(get_a
         raise ApiException(404, "Customer not found")
 
     amount_paise = int(round(request.amount * 100))
-    outstanding_paise = await payments().customer_outstanding_paise(supplier["_id"], customer_id)
-    if amount_paise > outstanding_paise:
-        raise ApiException(422, "Payment exceeds the customer's outstanding balance", {
-            "amount": f"Maximum allowed payment is ₹{outstanding_paise / 100:.2f}"
-        })
-
-    record = await payments().create(
+    record, updated_customer = await payments().create_with_customer(
         supplier["_id"], customer, amount_paise, request.payment_date,
         request.payment_method, request.transaction_reference,
     )
-    remaining = await payments().customer_outstanding_paise(supplier["_id"], customer_id)
+    remaining = max(int(round(float((updated_customer or {}).get("due_amount") or 0) * 100)), 0)
+    advance = max(int(round(float((updated_customer or {}).get("advance_amount") or 0) * 100)), 0)
     return success("Payment recorded successfully", {
         "payment": serialize_payment(record),
         "outstanding_paise": remaining,
+        "advance_paise": advance,
     })
 
 

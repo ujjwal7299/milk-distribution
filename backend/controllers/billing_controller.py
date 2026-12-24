@@ -42,16 +42,7 @@ async def settle_bill(request: SettleBillRequest, supplier: dict = Depends(get_a
         raise ApiException(404, "Customer not found")
 
     await ensure_customer_balances(database, supplier["_id"], [customer])
-    due_paise = max(to_paise(customer.get("due_amount")), 0)
     amount_paise = int(round(request.amount * 100))
-    if due_paise <= 0:
-        raise ApiException(422, "This customer has no due amount to settle", {
-            "amount": "Customer balance is already settled"
-        })
-    if amount_paise > due_paise:
-        raise ApiException(422, "Settlement amount exceeds the customer's due amount", {
-            "amount": f"Maximum allowed settlement is ₹{due_paise / 100:.2f}"
-        })
 
     payment_date = request.payment_date or today_business_date()
     reference = request.transaction_reference or "Bill settlement"

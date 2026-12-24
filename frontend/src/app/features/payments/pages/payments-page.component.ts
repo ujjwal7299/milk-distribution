@@ -28,7 +28,9 @@ import { Payment, PaymentService } from '../services/payment.service';
         <div class="empty" *ngIf="!loading && balances.length === 0">No customer balances.</div>
         <button class="balance-row" type="button" *ngFor="let balance of balances" (click)="selectCustomer(balance.customer_id)">
           <div><strong>{{balance.customer_name}}</strong><span>Paid ₹{{balance.paid_paise / 100 | number:'1.2-2'}}</span></div>
-          <strong class="due">₹{{balance.outstanding_paise / 100 | number:'1.2-2'}}</strong>
+          <strong class="due" *ngIf="balance.outstanding_paise > 0">₹{{balance.outstanding_paise / 100 | number:'1.2-2'}}</strong>
+          <strong class="advance" *ngIf="balance.outstanding_paise === 0 && (balance.advance_paise || 0) > 0">Adv ₹{{(balance.advance_paise || 0) / 100 | number:'1.2-2'}}</strong>
+          <strong class="settled" *ngIf="balance.outstanding_paise === 0 && !(balance.advance_paise || 0)">₹0.00</strong>
         </button>
       </section>
 
@@ -75,7 +77,7 @@ import { Payment, PaymentService } from '../services/payment.service';
     `.page-header{display:flex;justify-content:space-between;align-items:center}.page-header h1{margin:0;letter-spacing:-0.015em}.page-header p{color:var(--muted);margin:6px 0 0}.primary{border:0;border-radius:10px;background:var(--brand);color:white;padding:11px 16px;font-weight:700;cursor:pointer}`,
     `.summary{display:grid;grid-template-columns:repeat(2,minmax(180px,1fr));gap:14px;margin:18px 0}.summary article{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;display:grid;box-shadow:var(--shadow-sm)}.summary span{color:var(--muted);font-size:13px;font-weight:550}.summary strong{font-size:26px;margin-top:8px}`,
     `.layout{display:grid;grid-template-columns:320px 1fr;gap:16px}.balances,.history{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow-sm)}.balances h2,.history h2{margin-top:0}`,
-    `.balance-row{width:100%;display:flex;justify-content:space-between;align-items:center;border:0;border-bottom:1px solid #edf2ef;background:white;padding:12px 6px;border-radius:8px;text-align:left;cursor:pointer}.balance-row:hover{background:var(--surface-muted)}.balance-row div{display:grid}.balance-row span{color:var(--muted);font-size:12px}.due{color:var(--danger)}`,
+    `.balance-row{width:100%;display:flex;justify-content:space-between;align-items:center;border:0;border-bottom:1px solid #edf2ef;background:white;padding:12px 6px;border-radius:8px;text-align:left;cursor:pointer}.balance-row:hover{background:var(--surface-muted)}.balance-row div{display:grid}.balance-row span{color:var(--muted);font-size:12px}.due{color:var(--danger)}.advance{color:#0f5f8c}.settled{color:var(--brand)}`,
     `.history-header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.history-filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.today-btn{border:1px solid var(--border-strong);border-radius:10px;background:var(--brand-soft);color:var(--brand);padding:8px 12px;font-weight:650;font-size:13px;cursor:pointer;min-height:42px}.history-filters input{height:42px;border:1px solid var(--border-strong);border-radius:10px;padding:0 12px;background:white}.filter-chip{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--brand-soft);color:var(--brand);padding:8px 12px;border-radius:10px;margin:10px 0;font-size:13px;font-weight:600}.filter-chip button{border:0;background:none;color:var(--brand);font-weight:700;text-decoration:underline;cursor:pointer}.payment-row{display:grid;grid-template-columns:1fr auto;gap:8px;padding:12px 4px;border-bottom:1px solid #edf2ef}.payment-row>div{display:grid}.payment-row span,.payment-row small{color:var(--muted)}.payment-amount{text-align:right}.payment-amount button{border:0;background:none;color:var(--danger);cursor:pointer;font-weight:600}`,
     `.loading,.empty{padding:20px;text-align:center;color:var(--muted)}`,
     `.modal-backdrop{position:fixed;inset:0;background:rgba(15,36,28,.48);backdrop-filter:blur(3px);display:grid;place-items:center;padding:12px;z-index:60}.modal{width:min(680px,92vw);max-height:88vh;overflow-y:auto;background:white;border-radius:16px;padding:22px;box-shadow:var(--shadow-md)}.modal-header,.modal-actions{display:flex;justify-content:space-between;align-items:center}.modal-header h2{margin:0}.modal-header button{border:0;background:var(--surface-muted);border-radius:8px;width:36px;height:36px;font-size:20px;cursor:pointer}`,
@@ -93,7 +95,7 @@ export class PaymentsPageComponent implements OnInit {
 
   customers: Customer[] = [];
   payments: Payment[] = [];
-  balances: Array<{ customer_id: string; customer_name: string; paid_paise: number; outstanding_paise: number }> = [];
+  balances: Array<{ customer_id: string; customer_name: string; paid_paise: number; outstanding_paise: number; advance_paise?: number }> = [];
   totalPaid = 0;
   totalOutstanding = 0;
   selectedOutstanding = -1;

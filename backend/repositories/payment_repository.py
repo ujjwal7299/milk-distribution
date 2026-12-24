@@ -111,6 +111,7 @@ class PaymentRepository:
             "total_billed": 1,
             "total_paid": 1,
             "due_amount": 1,
+            "advance_amount": 1,
             "last_payment_date": 1,
             "total_billed_paise": 1,
             "total_paid_paise": 1,
@@ -121,23 +122,28 @@ class PaymentRepository:
 
         total_paid_paise = 0
         total_outstanding_paise = 0
+        total_advance_paise = 0
         customer_balances = []
 
         for customer in customers:
             paid_paise = max(to_paise(customer.get("total_paid")), 0)
             outstanding = max(to_paise(customer.get("due_amount")), 0)
+            advance = max(to_paise(customer.get("advance_amount")), 0)
             total_paid_paise += paid_paise
             total_outstanding_paise += outstanding
+            total_advance_paise += advance
             customer_balances.append({
                 "customer_id": str(customer["_id"]),
                 "customer_name": customer.get("name", ""),
                 "paid_paise": paid_paise,
                 "outstanding_paise": outstanding,
+                "advance_paise": advance,
             })
 
-        customer_balances.sort(key=lambda item: item["outstanding_paise"], reverse=True)
+        customer_balances.sort(key=lambda item: (item["outstanding_paise"], item["advance_paise"]), reverse=True)
         return {
             "total_paid_paise": total_paid_paise,
             "total_outstanding_paise": total_outstanding_paise,
+            "total_advance_paise": total_advance_paise,
             "customer_balances": customer_balances,
         }

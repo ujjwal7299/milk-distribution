@@ -20,12 +20,14 @@ export interface PaymentData {
   payments: Payment[];
   total_paid_paise: number;
   total_outstanding_paise: number;
-  customer_balances: Array<{ customer_id: string; customer_name: string; paid_paise: number; outstanding_paise: number }>;
+  total_advance_paise?: number;
+  customer_balances: Array<{ customer_id: string; customer_name: string; paid_paise: number; outstanding_paise: number; advance_paise?: number }>;
 }
 
 export interface PaymentCreateResult {
   payment: Payment;
   outstanding_paise: number;
+  advance_paise?: number;
 }
 
 @Injectable({ providedIn: 'root' })
