@@ -84,4 +84,11 @@ export class DeliveryService {
       tap(() => this.cache.invalidate(['deliveries:', 'billing', 'payments', 'customer-detail:']))
     );
   }
+
+  undoToday(customerId: string): Observable<ApiResponse<DeliveryRecord>> {
+    return this.http.delete<ApiResponse<DeliveryRecord>>(`${this.url}/deliveries/today/${customerId}`, { withCredentials: true }).pipe(
+      timeout(15000),
+      tap(() => this.cache.invalidate(['deliveries:', 'billing', 'payments', 'customer-detail:']))
+    );
+  }
 }

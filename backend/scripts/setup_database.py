@@ -29,6 +29,7 @@ async def main() -> None:
     await database["suppliers"].create_index("mobile", unique=True, name="unique_supplier_mobile")
     await database["customers"].create_index([("supplier_id", 1), ("mobile", 1)], unique=True, name="supplier_customer_mobile")
     await database["customers"].create_index([("supplier_id", 1), ("status", 1), ("name", 1)])
+    await database["customers"].create_index([("supplier_id", 1), ("name", 1)], name="supplier_customer_name")
     await database["milk_types"].create_index([("supplier_id", 1), ("name", 1)], unique=True)
     try:
         await database["deliveries"].drop_index("prevent_duplicate_delivery")
@@ -39,6 +40,7 @@ async def main() -> None:
     ], unique=True, name="one_delivery_per_slot")
     await database["deliveries"].create_index([("supplier_id", 1), ("delivery_date", -1)], name="supplier_delivery_date")
     await database["payments"].create_index([("supplier_id", 1), ("customer_id", 1), ("payment_date", -1)])
+    await database["payments"].create_index([("supplier_id", 1), ("payment_date", -1), ("created_at", -1)], name="supplier_payment_date_created")
     await database["monthly_bills"].create_index([("supplier_id", 1), ("customer_id", 1), ("billing_period", 1)], unique=True, name="unique_monthly_customer_bill")
     await database["supplier_settings"].create_index("supplier_id", unique=True)
 

@@ -62,6 +62,8 @@ class FakeCollection:
                     return False
                 if "$lt" in value and not (doc_val is not None and doc_val < value["$lt"]):
                     return False
+                if "$gte" in value and not (doc_val is not None and doc_val >= value["$gte"]):
+                    return False
                 if "$ne" in value and doc_val == value["$ne"]:
                     return False
                 if "$regex" in value:
@@ -363,8 +365,16 @@ class BillingEndpointTests(unittest.TestCase):
         amit_row = next(row for row in dash_data["customers"] if row["id"] == str(self.customer_a_id))
         self.assertEqual(amit_row["outstanding_amount"], 175.0)
 
-        payments_data = run_coro(payment_controller.list_payments(customer_id=None, search="", supplier=self.supplier))["data"]
+        payments_data = run_coro(payment_controller.list_payments(customer_id=None, search="", date=None, supplier=self.supplier))["data"]
         self.assertEqual(payments_data["total_outstanding_paise"], 33500)
+        self.assertEqual(len(payments_data["payments"]), 1)
+
+        today_str = datetime.now().date().isoformat()
+        today_payments = run_coro(payment_controller.list_payments(customer_id=None, search="", date=today_str, supplier=self.supplier))["data"]
+        self.assertEqual(len(today_payments["payments"]), 1)
+
+        old_payments = run_coro(payment_controller.list_payments(customer_id=None, search="", date="2020-01-01", supplier=self.supplier))["data"]
+        self.assertEqual(len(old_payments["payments"]), 0)
 
         # 6. Distribute today (+2L * 60 = +120) and adjust (+1L = +60 delta, not +180)
         run_coro(delivery_controller.distribute(DistributeRequest(customer_id=str(self.customer_a_id)), supplier=self.supplier))
@@ -387,6 +397,17 @@ class BillingEndpointTests(unittest.TestCase):
         self.assertEqual(detail_data["billing"]["billed_amount"], 480.0)
         self.assertEqual(detail_data["billing"]["due_amount"], 480.0)
         self.assertIn("created_at", detail_data["customer"])
+
+        # 8. Undo today's distribution deletes today's delivery and subtracts billed/due amount
+        undo_res = run_coro(delivery_controller.undo_today_delivery(str(self.customer_a_id), supplier=self.supplier))
+        self.assertEqual(undo_res["data"]["amount"], 180.0)
+        amit_doc = run_coro(self.fake_db["customers"].find_one({"_id": self.customer_a_id}))
+        self.assertEqual(amit_doc["total_billed"], 300.0)
+        self.assertEqual(amit_doc["due_amount"], 300.0)
+
+        with self.assertRaises(ApiException) as undo_err:
+            run_coro(delivery_controller.undo_today_delivery(str(self.customer_a_id), supplier=self.supplier))
+        self.assertEqual(undo_err.exception.status_code, 404)
 
     def test_legacy_paise_fields_migrate_to_rupees(self):
         legacy_id = ObjectId()

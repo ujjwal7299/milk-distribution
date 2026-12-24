@@ -106,3 +106,16 @@ async def adjust_quantity(request: AdjustQuantityRequest, supplier: dict = Depen
     object_id(request.customer_id)
     data = await _record_delivery(supplier, request.customer_id, request.quantity, "adjusted")
     return success("Today's milk quantity updated", data)
+
+
+@router.delete("/deliveries/today/{customer_id}")
+async def undo_today_delivery(customer_id: str, supplier: dict = Depends(get_authenticated_supplier)):
+    customer_oid = object_id(customer_id)
+    customer = await customers().find(supplier["_id"], customer_id)
+    if not customer:
+        raise ApiException(404, "Customer not found")
+    today = today_business_date()
+    deleted = await deliveries().undo_delivery(supplier["_id"], customer_oid, today)
+    if not deleted:
+        raise ApiException(404, "No distribution found for today")
+    return success("Today's distribution removed", serialize_delivery(deleted))

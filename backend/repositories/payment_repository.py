@@ -1,4 +1,4 @@
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from bson import ObjectId
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
@@ -14,6 +14,7 @@ class PaymentRepository:
 
     async def ensure_indexes(self) -> None:
         await self.payments.create_index([("supplier_id", 1), ("customer_id", 1), ("payment_date", -1)], name="supplier_customer_payment_date")
+        await self.payments.create_index([("supplier_id", 1), ("payment_date", -1), ("created_at", -1)], name="supplier_payment_date_created")
 
     async def customer_exists(self, supplier_id: ObjectId, customer_id: ObjectId) -> dict | None:
         return await self.customers.find_one({"_id": customer_id, "supplier_id": supplier_id})
@@ -52,10 +53,20 @@ class PaymentRepository:
         )
         return document
 
-    async def list(self, supplier_id: ObjectId, customer_id: ObjectId | None = None, search: str = "") -> list[dict]:
+    async def list(
+        self,
+        supplier_id: ObjectId,
+        customer_id: ObjectId | None = None,
+        search: str = "",
+        payment_date: date | None = None,
+    ) -> list[dict]:
         query: dict = {"supplier_id": supplier_id}
         if customer_id:
             query["customer_id"] = customer_id
+        if payment_date:
+            start = datetime.combine(payment_date, time.min)
+            end = start + timedelta(days=1)
+            query["payment_date"] = {"$gte": start, "$lt": end}
         if search:
             query["$or"] = [
                 {"customer_name": {"$regex": search, "$options": "i"}},

@@ -5,6 +5,7 @@ from bson.errors import InvalidId
 
 from config.database import get_database
 from exceptions.api_exception import ApiException
+from helpers.date_helper import parse_date
 from helpers.response_helper import success
 from middleware.auth_middleware import get_authenticated_supplier
 from repositories.customer_repository import CustomerRepository
@@ -52,6 +53,7 @@ def serialize_payment(document: dict) -> dict:
 async def list_payments(
     customer_id: str | None = Query(default=None),
     search: str = "",
+    date: str | None = Query(default=None),
     supplier: dict = Depends(get_authenticated_supplier),
 ):
     customer_object_id = object_id(customer_id, "Customer") if customer_id else None
@@ -59,9 +61,13 @@ async def list_payments(
         customer = await customers().find(supplier["_id"], str(customer_object_id))
         if not customer:
             raise ApiException(404, "Customer not found")
+    try:
+        payment_date = parse_date(date)
+    except ValueError as exc:
+        raise ApiException(422, str(exc))
     repo = payments()
     records, summary = await asyncio.gather(
-        repo.list(supplier["_id"], customer_object_id, search.strip()),
+        repo.list(supplier["_id"], customer_object_id, search.strip(), payment_date),
         repo.summary(supplier["_id"]),
     )
     return success("Payments retrieved successfully", {

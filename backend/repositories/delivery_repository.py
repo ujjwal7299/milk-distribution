@@ -99,6 +99,30 @@ class DeliveryRepository:
                 raise
             return existing
 
+    async def undo_delivery(
+        self,
+        supplier_id: ObjectId,
+        customer_id: ObjectId,
+        delivery_date: date,
+    ) -> dict | None:
+        deleted = await self.deliveries.find_one_and_delete({
+            "supplier_id": supplier_id,
+            "customer_id": customer_id,
+            "delivery_date": date_as_datetime(delivery_date),
+            "delivery_slot": self.SLOT,
+        })
+        if not deleted:
+            return None
+        removed_amount = round_rupees(deleted.get("amount"))
+        if removed_amount:
+            await apply_customer_balance_delta(
+                self.database,
+                supplier_id,
+                customer_id,
+                billed_delta=-removed_amount,
+            )
+        return deleted
+
     async def dashboard_rows(self, supplier_id: ObjectId, search: str, today: date) -> tuple[list[dict], dict]:
         query: dict = {"supplier_id": supplier_id}
         if search:

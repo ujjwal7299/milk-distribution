@@ -34,17 +34,18 @@ export class PaymentService {
   private cache = inject(DataCacheService);
   private url = `${environment.apiUrl}/payments`;
 
-  getCached(): PaymentData | null {
-    return this.cache.get<PaymentData>('payments');
+  getCached(date = ''): PaymentData | null {
+    return this.cache.get<PaymentData>(`payments:${date || 'all'}`);
   }
 
-  list(customerId = '', search = ''): Observable<ApiResponse<PaymentData>> {
+  list(customerId = '', search = '', date = ''): Observable<ApiResponse<PaymentData>> {
     const params = new URLSearchParams();
     if (customerId) params.set('customer_id', customerId);
     if (search) params.set('search', search);
+    if (date) params.set('date', date);
     return this.http.get<ApiResponse<PaymentData>>(`${this.url}${params.size ? '?' + params.toString() : ''}`, { withCredentials: true }).pipe(
       timeout(15000),
-      tap(res => { if (!customerId && !search && res.data) this.cache.set('payments', res.data); })
+      tap(res => { if (!customerId && !search && res.data) this.cache.set(`payments:${date || 'all'}`, res.data); })
     );
   }
 

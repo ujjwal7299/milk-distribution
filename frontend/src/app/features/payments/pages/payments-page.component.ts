@@ -34,10 +34,20 @@ import { Payment, PaymentService } from '../services/payment.service';
 
       <section class="history">
         <div class="history-header">
-          <h2>Payment history</h2>
-          <input type="search" placeholder="Search customer or reference" (input)="search($event)">
+          <h2>Today's payments</h2>
+          <div class="history-filters">
+            <button type="button" class="today-btn" *ngIf="dateFilter !== todayDate" (click)="setTodayFilter()">Today</button>
+            <input type="date" [value]="dateFilter" (change)="changeDateFilter($event)" aria-label="Filter by payment date">
+            <input type="search" placeholder="Search customer or reference" (input)="search($event)">
+          </div>
         </div>
-        <div class="empty" *ngIf="!loading && payments.length === 0">No payments recorded.</div>
+        <div class="filter-chip" *ngIf="selectedCustomerId">
+          <span>Filtered by selected customer</span>
+          <button type="button" (click)="selectCustomer('')">Show all customers</button>
+        </div>
+        <div class="empty" *ngIf="!loading && payments.length === 0">
+          No payments recorded for {{dateFilter}}.
+        </div>
         <div class="payment-row" *ngFor="let payment of payments">
           <div><strong>{{payment.customer_name}}</strong><span>{{payment.payment_date}} · {{methodLabel(payment.payment_method)}}</span></div>
           <div class="payment-amount"><strong>₹{{payment.amount | number:'1.2-2'}}</strong><button type="button" (click)="deletePayment(payment)">Delete</button></div>
@@ -66,11 +76,11 @@ import { Payment, PaymentService } from '../services/payment.service';
     `.summary{display:grid;grid-template-columns:repeat(2,minmax(180px,1fr));gap:14px;margin:18px 0}.summary article{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;display:grid;box-shadow:var(--shadow-sm)}.summary span{color:var(--muted);font-size:13px;font-weight:550}.summary strong{font-size:26px;margin-top:8px}`,
     `.layout{display:grid;grid-template-columns:320px 1fr;gap:16px}.balances,.history{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow-sm)}.balances h2,.history h2{margin-top:0}`,
     `.balance-row{width:100%;display:flex;justify-content:space-between;align-items:center;border:0;border-bottom:1px solid #edf2ef;background:white;padding:12px 6px;border-radius:8px;text-align:left;cursor:pointer}.balance-row:hover{background:var(--surface-muted)}.balance-row div{display:grid}.balance-row span{color:var(--muted);font-size:12px}.due{color:var(--danger)}`,
-    `.history-header{display:flex;justify-content:space-between;align-items:center;gap:10px}.history-header input{height:42px;border:1px solid var(--border-strong);border-radius:10px;padding:0 12px;background:white}.payment-row{display:grid;grid-template-columns:1fr auto;gap:8px;padding:12px 4px;border-bottom:1px solid #edf2ef}.payment-row>div{display:grid}.payment-row span,.payment-row small{color:var(--muted)}.payment-amount{text-align:right}.payment-amount button{border:0;background:none;color:var(--danger);cursor:pointer;font-weight:600}`,
+    `.history-header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.history-filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.today-btn{border:1px solid var(--border-strong);border-radius:10px;background:var(--brand-soft);color:var(--brand);padding:8px 12px;font-weight:650;font-size:13px;cursor:pointer;min-height:42px}.history-filters input{height:42px;border:1px solid var(--border-strong);border-radius:10px;padding:0 12px;background:white}.filter-chip{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--brand-soft);color:var(--brand);padding:8px 12px;border-radius:10px;margin:10px 0;font-size:13px;font-weight:600}.filter-chip button{border:0;background:none;color:var(--brand);font-weight:700;text-decoration:underline;cursor:pointer}.payment-row{display:grid;grid-template-columns:1fr auto;gap:8px;padding:12px 4px;border-bottom:1px solid #edf2ef}.payment-row>div{display:grid}.payment-row span,.payment-row small{color:var(--muted)}.payment-amount{text-align:right}.payment-amount button{border:0;background:none;color:var(--danger);cursor:pointer;font-weight:600}`,
     `.loading,.empty{padding:20px;text-align:center;color:var(--muted)}`,
     `.modal-backdrop{position:fixed;inset:0;background:rgba(15,36,28,.48);backdrop-filter:blur(3px);display:grid;place-items:center;padding:12px;z-index:60}.modal{width:min(680px,92vw);max-height:88vh;overflow-y:auto;background:white;border-radius:16px;padding:22px;box-shadow:var(--shadow-md)}.modal-header,.modal-actions{display:flex;justify-content:space-between;align-items:center}.modal-header h2{margin:0}.modal-header button{border:0;background:var(--surface-muted);border-radius:8px;width:36px;height:36px;font-size:20px;cursor:pointer}`,
     `.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.form-grid label{display:grid;gap:6px;font-weight:650;font-size:13px}.form-grid input,.form-grid select{height:44px;border:1px solid var(--border-strong);border-radius:10px;padding:0 10px;background:white}.form-grid .full{grid-column:1/-1}.modal-actions{margin-top:16px;gap:8px}.modal-actions button{border:1px solid var(--border-strong);background:white;border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}.modal-actions .primary{border:0;background:var(--brand);color:white}.outstanding,.form-error{padding:10px 12px;border-radius:10px}.outstanding{background:var(--brand-soft);color:var(--brand)}.form-error{color:var(--danger);background:var(--danger-soft)}`,
-    `@media(max-width:900px){.layout{grid-template-columns:1fr}.summary{grid-template-columns:1fr 1fr}}@media(max-width:600px){.page-header{flex-direction:column;align-items:stretch;gap:12px}.page-header h1{font-size:24px}.page-header .primary{width:100%;min-height:44px}.summary{gap:10px;margin:16px 0}.summary article{padding:14px}.summary strong{font-size:21px}.balances,.history{padding:14px}.balances{max-height:260px;overflow-y:auto}.balance-row{min-height:48px}.history-header{flex-direction:column;align-items:stretch;gap:10px}.history-header input{width:100%;height:44px}.payment-amount button{min-height:36px;padding:4px 8px}.modal-backdrop{align-items:start;padding:16px 10px}.modal{width:100%;max-height:84vh;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}.form-grid input,.form-grid select{height:44px}.modal-actions{gap:8px}.modal-actions button{flex:1;min-height:44px}}`
+    `@media(max-width:900px){.layout{grid-template-columns:1fr}.summary{grid-template-columns:1fr 1fr}}@media(max-width:600px){.page-header{flex-direction:column;align-items:stretch;gap:12px}.page-header h1{font-size:24px}.page-header .primary{width:100%;min-height:44px}.summary{gap:10px;margin:16px 0}.summary article{padding:14px}.summary strong{font-size:21px}.balances,.history{padding:14px}.balances{max-height:260px;overflow-y:auto}.balance-row{min-height:48px}.history-header{flex-direction:column;align-items:stretch;gap:10px}.history-filters{display:grid;grid-template-columns:auto 1fr;gap:8px}.history-filters input[type="search"]{grid-column:1 / -1;width:100%;height:44px}.history-filters input[type="date"]{width:100%;height:44px}.payment-amount button{min-height:36px;padding:4px 8px}.modal-backdrop{align-items:start;padding:16px 10px}.modal{width:100%;max-height:84vh;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}.form-grid input,.form-grid select{height:44px}.modal-actions{gap:8px}.modal-actions button{flex:1;min-height:44px}}`
   ]
 })
 export class PaymentsPageComponent implements OnInit {
@@ -89,6 +99,8 @@ export class PaymentsPageComponent implements OnInit {
   selectedOutstanding = -1;
   searchText = '';
   selectedCustomerId = '';
+  todayDate = this.today();
+  dateFilter = this.todayDate;
   loading = false;
   showForm = false;
   saving = false;
@@ -105,7 +117,7 @@ export class PaymentsPageComponent implements OnInit {
   ngOnInit(): void {
     this.searchTrigger$.pipe(
       debounceTime(180),
-      switchMap(term => this.api.list(this.selectedCustomerId, term)),
+      switchMap(term => this.api.list(this.selectedCustomerId, term, this.dateFilter)),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe({
       next: result => {
@@ -147,7 +159,7 @@ export class PaymentsPageComponent implements OnInit {
   }
 
   loadPayments(): void {
-    const cached = (!this.selectedCustomerId && !this.searchText) ? this.api.getCached() : null;
+    const cached = (!this.selectedCustomerId && !this.searchText) ? this.api.getCached(this.dateFilter) : null;
     if (cached) {
       this.payments = cached.payments || [];
       this.totalPaid = cached.total_paid_paise || 0;
@@ -157,7 +169,7 @@ export class PaymentsPageComponent implements OnInit {
     } else {
       this.loading = true;
     }
-    this.api.list(this.selectedCustomerId, this.searchText).subscribe({
+    this.api.list(this.selectedCustomerId, this.searchText, this.dateFilter).subscribe({
       next: result => {
         this.payments = result.data?.payments || [];
         this.totalPaid = result.data?.total_paid_paise || 0;
@@ -170,13 +182,23 @@ export class PaymentsPageComponent implements OnInit {
     });
   }
 
+  setTodayFilter(): void {
+    this.dateFilter = this.todayDate;
+    this.loadPayments();
+  }
+
+  changeDateFilter(event: Event): void {
+    this.dateFilter = (event.target as HTMLInputElement).value || this.todayDate;
+    this.loadPayments();
+  }
+
   search(event: Event): void {
     this.searchText = (event.target as HTMLInputElement).value;
     this.searchTrigger$.next(this.searchText);
   }
 
   selectCustomer(customerId: string): void {
-    this.selectedCustomerId = customerId;
+    this.selectedCustomerId = this.selectedCustomerId === customerId ? '' : customerId;
     this.loadPayments();
   }
 

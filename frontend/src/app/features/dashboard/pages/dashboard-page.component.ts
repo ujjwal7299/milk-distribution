@@ -55,8 +55,14 @@ import { DashboardCustomer, DashboardData, DeliveryService } from '../../deliver
             <span>{{customer.default_quantity | number:'1.0-3'}} L</span>
             <span class="row-actions">
               <ng-container *ngIf="adjustingId !== customer.id; else adjustForm">
-                <button type="button" class="primary" [disabled]="busyId === customer.id || customer.status !== 'active' || customer.distributed_today" (click)="distribute(customer)">
-                  {{customer.distributed_today ? 'Distributed' : 'Distribute'}}
+                <button
+                  type="button"
+                  [class.primary]="!customer.distributed_today"
+                  [class.distributed-btn]="customer.distributed_today"
+                  [disabled]="busyId === customer.id || customer.status !== 'active'"
+                  (click)="distribute(customer)"
+                >
+                  {{customer.distributed_today ? 'Distributed ✓' : 'Distribute'}}
                 </button>
                 <button type="button" title="Adjust today's quantity" [disabled]="busyId === customer.id || customer.status !== 'active'" (click)="startAdjust(customer)">Adjust</button>
               </ng-container>
@@ -81,6 +87,7 @@ import { DashboardCustomer, DashboardData, DeliveryService } from '../../deliver
     `.section-header button,.search-bar button,.row-actions button{border:1px solid var(--border-strong);background:white;border-radius:10px;padding:10px 14px;color:var(--brand);font-weight:650;cursor:pointer;min-height:42px}`,
     `.primary{border:0 !important;background:var(--brand) !important;color:white !important}`,
     `.primary:hover:not(:disabled){background:var(--brand-hover) !important}`,
+    `.distributed-btn{background:var(--brand-soft) !important;color:var(--brand) !important;border-color:var(--border-strong) !important}`,
     `.customer-section{margin-top:20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow-sm)}`,
     `.section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.section-header h2{margin:0}.section-header p{margin:4px 0 0}`,
     `.search-bar{display:flex;gap:8px;margin-bottom:14px}.search-bar input{flex:1;height:44px;border:1px solid var(--border-strong);border-radius:10px;padding:0 12px;background:white}`,
@@ -156,16 +163,16 @@ export class DashboardPageComponent implements OnInit {
     });
   }
 
-  private applyDeliveryUpdate(customer: DashboardCustomer, record: { quantity: number; amount: number }): void {
+  private applyDeliveryUpdate(customer: DashboardCustomer, record: { quantity: number; amount: number }, distributedToday = true): void {
     const qtyDelta = Number((record.quantity - (customer.today_quantity || 0)).toFixed(3));
     const amtDelta = Number((record.amount - (customer.today_amount || 0)).toFixed(2));
-    const newTotal = Number((customer.total_amount + amtDelta).toFixed(2));
+    const newTotal = Math.max(Number((customer.total_amount + amtDelta).toFixed(2)), 0);
     const newDue = Math.max(Number((customer.outstanding_amount + amtDelta).toFixed(2)), 0);
     const updatedRow: DashboardCustomer = {
       ...customer,
       today_quantity: record.quantity,
       today_amount: record.amount,
-      distributed_today: true,
+      distributed_today: distributedToday,
       total_amount: newTotal,
       outstanding_amount: newDue
     };
@@ -173,8 +180,8 @@ export class DashboardPageComponent implements OnInit {
     if (this.data) {
       this.data = {
         ...this.data,
-        today_delivery_liters: Number((this.data.today_delivery_liters + qtyDelta).toFixed(3)),
-        today_sales: Number((this.data.today_sales + amtDelta).toFixed(2)),
+        today_delivery_liters: Math.max(Number((this.data.today_delivery_liters + qtyDelta).toFixed(3)), 0),
+        today_sales: Math.max(Number((this.data.today_sales + amtDelta).toFixed(2)), 0),
         outstanding: Math.max(Number((this.data.outstanding + amtDelta).toFixed(2)), 0),
         customers: this.data.customers.map(c => c.id === customer.id ? updatedRow : c)
       };
@@ -185,12 +192,35 @@ export class DashboardPageComponent implements OnInit {
   }
 
   distribute(customer: DashboardCustomer): void {
+    if (customer.distributed_today) {
+      const confirmed = window.confirm(
+        `Are you sure you want to remove today's distribution (${customer.today_quantity} L / ₹${customer.today_amount.toFixed(2)}) for ${customer.name}?`
+      );
+      if (!confirmed) return;
+      this.busyId = customer.id;
+      this.message = '';
+      this.api.undoToday(customer.id).subscribe({
+        next: () => {
+          this.busyId = '';
+          this.applyDeliveryUpdate(customer, { quantity: 0, amount: 0 }, false);
+          this.message = `Removed today's distribution for ${customer.name}.`;
+          this.cdr.markForCheck();
+        },
+        error: err => {
+          this.busyId = '';
+          this.message = err.error?.message || "Unable to remove today's distribution.";
+          this.cdr.markForCheck();
+        }
+      });
+      return;
+    }
+
     this.busyId = customer.id;
     this.message = '';
     this.api.distribute(customer.id).subscribe({
       next: result => {
         this.busyId = '';
-        if (result.data) this.applyDeliveryUpdate(customer, result.data);
+        if (result.data) this.applyDeliveryUpdate(customer, result.data, true);
         this.message = `${customer.name} marked as distributed for today.`;
         this.cdr.markForCheck();
       },
