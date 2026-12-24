@@ -23,12 +23,12 @@ import { DeliveryRecord, DeliveryService } from '../services/delivery.service';
       </div>
     </div>`,
   styles: [
-    `.feature-page h1{margin-top:0}.feature-page p{color:#66736d}`,
-    `.list{background:white;border:1px solid #e2e9e5;border-radius:12px;overflow:hidden}`,
-    `.row{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:12px;padding:12px 16px;border-bottom:1px solid #edf1ef}`,
-    `.row:last-child{border-bottom:0}.head{background:#f7faf8;color:#66736d}`,
-    `.loading,.empty{padding:24px;color:#748078}`,
-    `@media(max-width:640px){.feature-page h1{font-size:24px}.list{background:transparent;border:0;display:grid;gap:10px}.head{display:none}.row{grid-template-columns:1fr auto;gap:4px 12px;background:white;border:1px solid #e2e9e5;border-radius:10px;padding:14px}.row:last-child{border-bottom:1px solid #e2e9e5}.row span:nth-child(1){font-weight:700;grid-column:1;grid-row:1}.row span:nth-child(2){color:#66736d;font-size:13px;grid-column:1;grid-row:2}.row span:nth-child(3){grid-column:2;grid-row:1;text-align:right;font-size:14px}.row span:nth-child(4){grid-column:2;grid-row:2;text-align:right;font-weight:700;color:#1d7554}}`
+    `.feature-page h1{margin:0 0 6px;letter-spacing:-0.015em}.feature-page p{color:var(--muted);margin:0 0 18px}`,
+    `.list{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-sm)}`,
+    `.row{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:12px;padding:13px 16px;border-bottom:1px solid #edf2ef}`,
+    `.row:last-child{border-bottom:0}.head{background:var(--surface-muted);color:var(--muted);font-size:13px}`,
+    `.loading,.empty{padding:24px;color:var(--muted)}`,
+    `@media(max-width:640px){.feature-page h1{font-size:23px}.list{background:transparent;border:0;box-shadow:none;display:grid;gap:10px}.head{display:none}.row{grid-template-columns:1fr auto;gap:4px 12px;background:white;border:1px solid var(--border);border-radius:12px;padding:14px;box-shadow:var(--shadow-sm)}.row:last-child{border-bottom:1px solid var(--border)}.row span:nth-child(1){font-weight:700;grid-column:1;grid-row:1}.row span:nth-child(2){color:var(--muted);font-size:13px;grid-column:1;grid-row:2}.row span:nth-child(3){grid-column:2;grid-row:1;text-align:right;font-size:14px}.row span:nth-child(4){grid-column:2;grid-row:2;text-align:right;font-weight:700;color:var(--brand)}}`
   ]
 })
 export class DeliveriesPageComponent implements OnInit {

@@ -1,9 +1,59 @@
-/* You can add global styles to this file, and also import other style files */
+/* Global theme tokens & base styles */
 
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; min-height: 100%; overflow-x: hidden; }
-body { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #172820; background: #f7faf8; }
-button, input, select, textarea { font: inherit; }
+:root {
+  --brand: #17694a;
+  --brand-hover: #12543b;
+  --brand-dark: #0f3628;
+  --brand-soft: #eaf5ef;
+  --surface: #ffffff;
+  --surface-muted: #f6faf7;
+  --bg: #f1f6f3;
+  --border: #dfeae3;
+  --border-strong: #cddbd2;
+  --text: #15251d;
+  --muted: #607269;
+  --danger: #b42318;
+  --danger-soft: #fef2f2;
+  --shadow-sm: 0 1px 3px rgba(15, 54, 40, 0.05), 0 4px 12px rgba(15, 54, 40, 0.03);
+  --shadow-md: 0 12px 32px rgba(15, 54, 40, 0.14);
+  --radius: 14px;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button, input, select, textarea {
+  font: inherit;
+}
+
+button {
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid rgba(23, 105, 74, 0.22);
+  border-color: var(--brand) !important;
+}
 
 @media (max-width: 768px) {
   input, select, textarea {

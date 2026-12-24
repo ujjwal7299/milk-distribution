@@ -1,13 +1,12 @@
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { AuthService } from '../../auth/services/auth.service';
 import { DashboardCustomer, DashboardData, DeliveryService } from '../../deliveries/services/delivery.service';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   template: `
     <div class="dashboard">
       <h1>Good day, {{supplierName}}</h1>
@@ -18,13 +17,6 @@ import { DashboardCustomer, DashboardData, DeliveryService } from '../../deliver
         <article><span>Today’s delivery</span><strong>{{(data?.today_delivery_liters || 0) | number:'1.0-3'}} L</strong></article>
         <article><span>Today’s sales</span><strong>₹{{(data?.today_sales || 0) | number:'1.2-2'}}</strong></article>
         <article><span>Outstanding</span><strong>₹{{(data?.outstanding || 0) | number:'1.2-2'}}</strong></article>
-      </div>
-
-      <div class="actions">
-        <button type="button" routerLink="/customers">+ Add customer</button>
-        <button type="button" routerLink="/deliveries">Daily delivery</button>
-        <button type="button" routerLink="/payments">Add payment</button>
-        <button type="button" routerLink="/billing">Generate bill</button>
       </div>
 
       <section class="customer-section">
@@ -82,24 +74,26 @@ import { DashboardCustomer, DashboardData, DeliveryService } from '../../deliver
       </section>
     </div>`,
   styles: [
-    `.dashboard h1{margin:0 0 6px}.dashboard p{color:#6b7972}`,
-    `.cards{display:grid;grid-template-columns:repeat(4,minmax(160px,1fr));gap:16px;margin-top:24px}`,
-    `.cards article{background:white;border:1px solid #e2e9e5;border-radius:12px;padding:20px;display:grid;gap:12px}`,
-    `.cards span{color:#66736d}.cards strong{font-size:28px}`,
-    `.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}`,
-    `.actions button,.section-header button,.search-bar button,.row-actions button{border:1px solid #d6e1db;background:white;border-radius:8px;padding:10px 14px;color:#1d7554;font-weight:700;cursor:pointer;min-height:42px}`,
-    `.primary{border:0 !important;background:#1d7554 !important;color:white !important}`,
-    `.customer-section{margin-top:24px;background:white;border:1px solid #e2e9e5;border-radius:12px;padding:18px}`,
+    `.dashboard h1{margin:0 0 4px;letter-spacing:-0.015em}.dashboard p{color:var(--muted);margin:0}`,
+    `.cards{display:grid;grid-template-columns:repeat(4,minmax(160px,1fr));gap:14px;margin-top:20px}`,
+    `.cards article{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;display:grid;gap:8px;box-shadow:var(--shadow-sm)}`,
+    `.cards span{color:var(--muted);font-size:13px;font-weight:550}.cards strong{font-size:26px;letter-spacing:-0.01em}`,
+    `.section-header button,.search-bar button,.row-actions button{border:1px solid var(--border-strong);background:white;border-radius:10px;padding:10px 14px;color:var(--brand);font-weight:650;cursor:pointer;min-height:42px}`,
+    `.primary{border:0 !important;background:var(--brand) !important;color:white !important}`,
+    `.primary:hover:not(:disabled){background:var(--brand-hover) !important}`,
+    `.customer-section{margin-top:20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow-sm)}`,
     `.section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.section-header h2{margin:0}.section-header p{margin:4px 0 0}`,
-    `.search-bar{display:flex;gap:8px;margin-bottom:14px}.search-bar input{flex:1;height:44px;border:1px solid #d7e0db;border-radius:8px;padding:0 12px}`,
-    `.feedback{color:#1d7554;margin:0 0 12px}.customer-table{border:1px solid #edf1ef;border-radius:8px;overflow:auto}`,
-    `.table-row{width:100%;display:grid;grid-template-columns:1.2fr 0.9fr 0.6fr 0.75fr minmax(172px,1.25fr) 0.95fr;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid #edf1ef}`,
-    `.table-row:last-child{border-bottom:0}.table-head{background:#f7faf8;color:#66736d}.table-row span{display:grid;gap:4px}.table-row small{color:#1d7554;font-size:12px}`,
-    `.table-row span.row-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.row-actions button{padding:6px 10px;font-size:13px;white-space:nowrap;flex:0 0 auto;min-height:36px}.row-actions input{width:72px;height:36px;border:1px solid #d7e0db;border-radius:8px;padding:0 8px}`,
-    `.amount{font-weight:800;text-align:right}.due-text{color:#a83a3a !important}.loading,.empty{padding:24px;text-align:center;color:#748078}`,
+    `.search-bar{display:flex;gap:8px;margin-bottom:14px}.search-bar input{flex:1;height:44px;border:1px solid var(--border-strong);border-radius:10px;padding:0 12px;background:white}`,
+    `.feedback{color:var(--brand);background:var(--brand-soft);padding:10px 12px;border-radius:10px;margin:0 0 12px;font-weight:550}`,
+    `.customer-table{border:1px solid var(--border);border-radius:12px;overflow:auto}`,
+    `.table-row{width:100%;display:grid;grid-template-columns:1.2fr 0.9fr 0.6fr 0.75fr minmax(172px,1.25fr) 0.95fr;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid #edf2ef}`,
+    `.table-row:hover:not(.table-head){background:#f9fcfa}`,
+    `.table-row:last-child{border-bottom:0}.table-head{background:var(--surface-muted);color:var(--muted);font-size:13px}.table-row span{display:grid;gap:4px}.table-row small{color:var(--brand);font-size:12px}`,
+    `.table-row span.row-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.row-actions button{padding:6px 11px;font-size:13px;white-space:nowrap;flex:0 0 auto;min-height:36px}.row-actions input{width:72px;height:36px;border:1px solid var(--border-strong);border-radius:8px;padding:0 8px}`,
+    `.amount{font-weight:800;text-align:right}.due-text{color:var(--danger) !important}.loading,.empty{padding:24px;text-align:center;color:var(--muted)}`,
     `button:disabled{opacity:.55;cursor:not-allowed}`,
     `@media(max-width:1100px){.table-row{grid-template-columns:1.2fr 0.9fr 0.7fr 0.8fr 1.3fr 0.9fr}}`,
-    `@media(max-width:768px){.dashboard h1{font-size:24px}.cards{grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}.cards article{padding:14px;gap:6px}.cards span{font-size:13px}.cards strong{font-size:22px}.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:16px}.actions button{width:100%;padding:10px 8px;font-size:13px;min-height:44px}.customer-section{margin-top:16px;padding:14px}.search-bar{flex-wrap:wrap}.search-bar input{min-width:100%}.search-bar button{flex:1;min-height:44px}.customer-table{border:0;overflow:visible}.table-head{display:none}.table-row{grid-template-columns:1fr auto;gap:6px 12px;padding:14px;border:1px solid #e2e9e5;border-radius:10px;margin-bottom:10px;background:#fff}.table-row:last-child{border-bottom:1px solid #e2e9e5;margin-bottom:0}.table-row>span:nth-child(1){grid-column:1;grid-row:1}.table-row>span.amount{grid-column:2;grid-row:1;text-align:right;font-size:16px;align-self:start}.table-row>span:nth-child(2){grid-column:1;grid-row:2;color:#66736d;font-size:13px}.table-row>span:nth-child(3),.table-row>span:nth-child(4){display:inline-block;font-size:13px;color:#526159}.table-row>span:nth-child(3){grid-column:1;grid-row:3}.table-row>span:nth-child(4){grid-column:2;grid-row:3;text-align:right}.table-row span.row-actions{grid-column:1 / -1;grid-row:4;margin-top:6px;display:flex;gap:8px}.row-actions button{flex:1;min-height:44px;font-size:14px;padding:8px 12px}.row-actions input{flex:1;height:44px;min-width:80px}}`
+    `@media(max-width:768px){.dashboard h1{font-size:23px}.cards{grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}.cards article{padding:14px;gap:5px}.cards span{font-size:12px}.cards strong{font-size:21px}.customer-section{margin-top:14px;padding:14px}.search-bar{flex-wrap:wrap}.search-bar input{min-width:100%}.search-bar button{flex:1;min-height:44px}.customer-table{border:0;overflow:visible}.table-head{display:none}.table-row{grid-template-columns:1fr auto;gap:6px 12px;padding:14px;border:1px solid var(--border);border-radius:12px;margin-bottom:10px;background:#fff;box-shadow:var(--shadow-sm)}.table-row:last-child{border-bottom:1px solid var(--border);margin-bottom:0}.table-row>span:nth-child(1){grid-column:1;grid-row:1}.table-row>span.amount{grid-column:2;grid-row:1;text-align:right;font-size:16px;align-self:start}.table-row>span:nth-child(2){grid-column:1;grid-row:2;color:var(--muted);font-size:13px}.table-row>span:nth-child(3),.table-row>span:nth-child(4){display:inline-block;font-size:13px;color:var(--muted)}.table-row>span:nth-child(3){grid-column:1;grid-row:3}.table-row>span:nth-child(4){grid-column:2;grid-row:3;text-align:right}.table-row span.row-actions{grid-column:1 / -1;grid-row:4;margin-top:6px;display:flex;gap:8px}.row-actions button{flex:1;min-height:44px;font-size:14px;padding:8px 12px}.row-actions input{flex:1;height:44px;min-width:80px}}`
   ]
 })
 export class DashboardPageComponent implements OnInit {

@@ -10,7 +10,13 @@ import { AuthService } from '../../features/auth/services/auth.service';
   template: `
     <div class="shell">
       <aside class="sidebar">
-        <h2>Milk Supplier</h2>
+        <div class="brand">
+          <span class="brand-badge">MS</span>
+          <div>
+            <h2>Milk Supplier</h2>
+            <small>Dairy Operations</small>
+          </div>
+        </div>
         <nav>
           <a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">Dashboard</a>
           <a routerLink="/customers" routerLinkActive="active">Customers</a>
@@ -25,7 +31,10 @@ import { AuthService } from '../../features/auth/services/auth.service';
       <div class="drawer-backdrop" *ngIf="menuOpen" (click)="closeMenu()"></div>
       <aside class="mobile-drawer" [class.open]="menuOpen">
         <div class="drawer-head">
-          <strong>Milk Supplier</strong>
+          <div class="brand">
+            <span class="brand-badge">MS</span>
+            <strong>Milk Supplier</strong>
+          </div>
           <button type="button" (click)="closeMenu()" aria-label="Close menu">×</button>
         </div>
         <nav>
@@ -42,7 +51,9 @@ import { AuthService } from '../../features/auth/services/auth.service';
       <main>
         <header>
           <div class="header-left">
-            <button type="button" class="menu-btn" (click)="toggleMenu()" aria-label="Open menu">☰</button>
+            <button type="button" class="menu-btn" (click)="toggleMenu()" aria-label="Open menu">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+            </button>
             <strong>Supplier Dashboard</strong>
           </div>
           <button type="button" class="logout-btn" (click)="logout()">Logout</button>
@@ -52,37 +63,47 @@ import { AuthService } from '../../features/auth/services/auth.service';
 
       <nav class="bottom-nav" aria-label="Quick navigation">
         <a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">
-          <span class="nav-icon">🏠</span><span>Home</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+          <span>Home</span>
         </a>
         <a routerLink="/customers" routerLinkActive="active">
-          <span class="nav-icon">👥</span><span>Customers</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5c0-3 3-5 6.5-5s6.5 2 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 14.5c2.2.4 4 1.8 4 4.5"/></svg>
+          <span>Customers</span>
         </a>
         <a routerLink="/billing" routerLinkActive="active">
-          <span class="nav-icon">🧾</span><span>Billing</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/></svg>
+          <span>Billing</span>
         </a>
         <a routerLink="/payments" routerLinkActive="active">
-          <span class="nav-icon">💳</span><span>Payments</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          <span>Payments</span>
         </a>
         <a routerLink="/settings" routerLinkActive="active">
-          <span class="nav-icon">⚙️</span><span>Settings</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 0 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 0 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9c.3.7 1 1.1 1.7 1.1H21a2 2 0 0 1 0 4h-.2a1.7 1.7 0 0 0-1.4 1z"/></svg>
+          <span>Settings</span>
         </a>
       </nav>
     </div>`,
   styles: [
-    `.shell{min-height:100vh;display:grid;grid-template-columns:240px 1fr}`,
-    `.sidebar{background:#12372a;color:white;padding:24px}`,
-    `.sidebar h2{font-size:20px;margin:0}`,
-    `.sidebar nav,.mobile-drawer nav{display:grid;gap:8px;margin-top:28px}`,
-    `.sidebar nav a,.mobile-drawer nav a{color:#dce9e3;text-decoration:none;padding:11px 12px;border-radius:8px;cursor:pointer;font-weight:500}`,
-    `.sidebar nav a.active,.mobile-drawer nav a.active{background:#1d7554;color:white}`,
-    `main{background:#f4f7f5;min-width:0}`,
-    `header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:white;border-bottom:1px solid #e5ebe7;position:sticky;top:0;z-index:15}`,
-    `.header-left{display:flex;align-items:center;gap:10px}`,
-    `.menu-btn{display:none;border:1px solid #d6e1db;background:white;color:#12372a;border-radius:8px;width:40px;height:40px;font-size:18px;cursor:pointer}`,
-    `.logout-btn{border:1px solid #d6e1db;background:white;color:#1d7554;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;min-height:40px}`,
-    `.content{padding:28px}`,
+    `.shell{min-height:100vh;display:grid;grid-template-columns:248px 1fr}`,
+    `.sidebar{background:linear-gradient(180deg,#0f3628 0%,#144533 100%);color:white;padding:22px 18px}`,
+    `.brand{display:flex;align-items:center;gap:11px}`,
+    `.brand-badge{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:#2ea06f;color:white;font-weight:800;font-size:14px;flex:0 0 auto}`,
+    `.sidebar h2{font-size:17px;margin:0;line-height:1.2}`,
+    `.sidebar small{color:#a8c8b9;font-size:12px}`,
+    `.sidebar nav,.mobile-drawer nav{display:grid;gap:6px;margin-top:26px}`,
+    `.sidebar nav a,.mobile-drawer nav a{color:#cfe2d9;text-decoration:none;padding:11px 13px;border-radius:10px;cursor:pointer;font-weight:550;font-size:14px}`,
+    `.sidebar nav a:hover,.mobile-drawer nav a:hover{background:rgba(255,255,255,.08);color:white}`,
+    `.sidebar nav a.active,.mobile-drawer nav a.active{background:#1e7a55;color:white;box-shadow:0 2px 8px rgba(0,0,0,.15)}`,
+    `main{background:var(--bg);min-width:0}`,
+    `header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:15}`,
+    `.header-left{display:flex;align-items:center;gap:10px;font-size:16px}`,
+    `.menu-btn{display:none;border:1px solid var(--border);background:white;color:var(--brand-dark);border-radius:10px;width:40px;height:40px;cursor:pointer}`,
+    `.logout-btn{border:1px solid var(--border);background:white;color:var(--brand);border-radius:10px;padding:8px 14px;font-weight:650;cursor:pointer;min-height:40px}`,
+    `.logout-btn:hover{background:var(--brand-soft);border-color:var(--border-strong)}`,
+    `.content{padding:26px 28px;max-width:1360px}`,
     `.drawer-backdrop,.mobile-drawer,.bottom-nav{display:none}`,
-    `@media(max-width:768px){.shell{grid-template-columns:1fr}.sidebar{display:none}header{height:56px;padding:0 14px}.menu-btn{display:grid;place-items:center}.logout-btn{padding:6px 12px;min-height:38px;font-size:14px}.content{padding:16px 14px calc(82px + env(safe-area-inset-bottom))}.drawer-backdrop{display:block;position:fixed;inset:0;background:rgba(16,35,28,.45);z-index:40}.mobile-drawer{display:block;position:fixed;top:0;left:0;bottom:0;width:260px;max-width:82vw;background:#12372a;color:white;padding:18px;z-index:50;transform:translateX(-100%);transition:transform .2s ease}.mobile-drawer.open{transform:translateX(0)}.drawer-head{display:flex;justify-content:space-between;align-items:center}.drawer-head strong{font-size:18px}.drawer-head button{border:0;background:none;color:white;font-size:26px;width:40px;height:40px;cursor:pointer}.bottom-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;background:white;border-top:1px solid #dce5e0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:35;box-shadow:0 -2px 10px rgba(0,0,0,.04)}.bottom-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:#5f6f67;font-size:11px;font-weight:600;padding:6px 2px;border-radius:8px;min-height:50px}.bottom-nav a.active{color:#1d7554;background:#edf7f2}.nav-icon{font-size:16px;line-height:1}}`
+    `@media(max-width:768px){.shell{grid-template-columns:1fr}.sidebar{display:none}header{height:56px;padding:0 14px}.menu-btn{display:grid;place-items:center}.logout-btn{padding:6px 12px;min-height:38px;font-size:13px}.content{padding:16px 14px calc(86px + env(safe-area-inset-bottom))}.drawer-backdrop{display:block;position:fixed;inset:0;background:rgba(15,36,28,.45);backdrop-filter:blur(2px);z-index:40}.mobile-drawer{display:block;position:fixed;top:0;left:0;bottom:0;width:265px;max-width:82vw;background:linear-gradient(180deg,#0f3628 0%,#144533 100%);color:white;padding:18px;z-index:50;transform:translateX(-100%);transition:transform .2s ease}.mobile-drawer.open{transform:translateX(0)}.drawer-head{display:flex;justify-content:space-between;align-items:center}.drawer-head strong{font-size:17px}.drawer-head button{border:0;background:rgba(255,255,255,.1);border-radius:10px;color:white;font-size:22px;width:38px;height:38px;cursor:pointer}.bottom-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--border);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:35;box-shadow:0 -4px 16px rgba(15,54,40,.06)}.bottom-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:var(--muted);font-size:11px;font-weight:600;padding:6px 2px;border-radius:10px;min-height:52px}.bottom-nav a.active{color:var(--brand);background:var(--brand-soft)}}`
   ]
 })
 export class DashboardLayoutComponent {
