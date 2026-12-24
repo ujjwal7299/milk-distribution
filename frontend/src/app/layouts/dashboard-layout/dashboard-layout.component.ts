@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { NgIf } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../features/auth/services/auth.service';
+import { PwaInstallService } from '../../core/services/pwa-install.service';
 import { ThemeService } from '../../core/services/theme.service';
 
 @Component({
@@ -12,10 +13,10 @@ import { ThemeService } from '../../core/services/theme.service';
     <div class="shell">
       <aside class="sidebar">
         <div class="brand">
-          <span class="brand-badge">MS</span>
+          <img class="brand-badge" src="icons/cow-logo.png" alt="PureDairy cow logo">
           <div>
-            <h2>Milk Supplier</h2>
-            <small>Dairy Operations</small>
+            <h2>PureDairy</h2>
+            <small>Smart Dairy &amp; Milk Ledger</small>
           </div>
         </div>
         <nav>
@@ -34,8 +35,8 @@ import { ThemeService } from '../../core/services/theme.service';
       <aside class="mobile-drawer" [class.open]="menuOpen">
         <div class="drawer-head">
           <div class="brand">
-            <span class="brand-badge">MS</span>
-            <strong>Milk Supplier</strong>
+            <img class="brand-badge" src="icons/cow-logo.png" alt="PureDairy cow logo">
+            <strong>PureDairy</strong>
           </div>
           <button type="button" (click)="closeMenu()" aria-label="Close menu">×</button>
         </div>
@@ -60,6 +61,15 @@ import { ThemeService } from '../../core/services/theme.service';
             <strong>Supplier Dashboard</strong>
           </div>
           <div class="header-actions">
+            <button
+              *ngIf="pwa.canInstall()"
+              type="button"
+              class="install-btn"
+              (click)="pwa.install()"
+              title="Install PureDairy App"
+            >
+              Install App
+            </button>
             <button
               type="button"
               class="theme-btn"
@@ -106,7 +116,7 @@ import { ThemeService } from '../../core/services/theme.service';
     `.sidebar-foot{margin-top:auto;padding-top:18px;border-top:1px solid rgba(255,255,255,.12);font-size:12px;color:#a8c8b9}`,
     `.sidebar-foot strong{color:white}`,
     `.brand{display:flex;align-items:center;gap:11px}`,
-    `.brand-badge{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:#2ea06f;color:white;font-weight:800;font-size:14px;flex:0 0 auto}`,
+    `.brand-badge{width:40px;height:40px;border-radius:11px;display:block;object-fit:cover;background:#17694a;flex:0 0 auto}`,
     `.sidebar h2{font-size:17px;margin:0;line-height:1.2}`,
     `.sidebar small{color:#a8c8b9;font-size:12px}`,
     `.sidebar nav,.mobile-drawer nav{display:grid;gap:6px;margin-top:26px}`,
@@ -119,6 +129,8 @@ import { ThemeService } from '../../core/services/theme.service';
     `.header-actions{display:flex;align-items:center;gap:8px}`,
     `.menu-btn{display:none;border:1px solid var(--border);background:var(--surface);color:var(--brand-dark);border-radius:10px;width:40px;height:40px;cursor:pointer}`,
     `.theme-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:10px;padding:8px 12px;font-weight:650;font-size:13px;cursor:pointer;min-height:40px}`,
+    `.install-btn{border:0;background:var(--brand);color:white;border-radius:10px;padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer;min-height:40px}`,
+    `.install-btn:hover{background:var(--brand-hover)}`,
     `.theme-btn:hover{background:var(--brand-soft);border-color:var(--border-strong)}`,
     `.logout-btn{border:1px solid var(--border);background:var(--surface);color:var(--brand);border-radius:10px;padding:8px 14px;font-weight:650;cursor:pointer;min-height:40px}`,
     `.logout-btn:hover{background:var(--brand-soft);border-color:var(--border-strong)}`,
@@ -131,6 +143,7 @@ export class DashboardLayoutComponent {
   private auth = inject(AuthService);
   private router = inject(Router);
   readonly theme = inject(ThemeService);
+  readonly pwa = inject(PwaInstallService);
   menuOpen = false;
 
   toggleTheme(): void {

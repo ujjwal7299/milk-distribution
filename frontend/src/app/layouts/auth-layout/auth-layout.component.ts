@@ -9,10 +9,10 @@ import { RouterOutlet } from '@angular/router';
     <main class="auth-layout">
       <section class="brand-panel">
         <div class="brand-content">
-          <span class="brand-mark">MS</span>
+          <img class="brand-mark" src="icons/cow-logo.png" alt="PureDairy cow logo">
           <div>
-            <h1>Milk Supplier</h1>
-            <p>Manage deliveries, customers and payments with confidence.</p>
+            <h1>PureDairy</h1>
+            <p>Smart Dairy &amp; Milk Ledger — manage daily deliveries, advances, dues, and billing effortlessly.</p>
           </div>
         </div>
       </section>
@@ -24,7 +24,7 @@ import { RouterOutlet } from '@angular/router';
     .brand-content{display:grid;gap:14px}
     .brand-panel h1{margin:0;font-size:38px;letter-spacing:-0.02em}
     .brand-panel p{color:#c6ddd1;max-width:380px;margin:8px 0 0;line-height:1.5}
-    .brand-mark{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;background:#2ea06f;font-weight:800;font-size:20px;flex:0 0 auto;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+    .brand-mark{display:block;width:62px;height:62px;border-radius:16px;object-fit:cover;background:#17694a;flex:0 0 auto;box-shadow:0 6px 18px rgba(0,0,0,.22)}
     .auth-panel{display:grid;place-items:center;padding:32px}
     @media(max-width:800px){
       .auth-layout{grid-template-columns:1fr;grid-template-rows:auto 1fr}
