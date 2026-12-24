@@ -186,6 +186,18 @@ interface GroupedPricePreview {
             </div>
           </div>
         </section>
+
+        <section class="card help-card">
+          <h2>Help &amp; Support</h2>
+          <p class="help-text">Need help, found an issue, or have a feature request? Reach out anytime.</p>
+          <div class="profile-list">
+            <div><span>Developer</span><strong>Ujjwal Singh</strong></div>
+            <div>
+              <span>Support email</span>
+              <a class="help-link" href="mailto:ujjwalsingh7299@gmail.com">ujjwalsingh7299@gmail.com</a>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   `,
@@ -229,6 +241,9 @@ interface GroupedPricePreview {
     `.history-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid #edf1ef}`,
     `.history-row:last-child{border-bottom:0;padding-bottom:0}`,
     `.history-row div{display:grid;gap:3px}.history-row span{color:#748078;font-size:12px}.history-meta{text-align:right}`,
+    `.help-text{margin:0 0 12px;color:var(--muted);font-size:14px}`,
+    `.help-link{color:var(--brand);font-weight:700;text-decoration:none;word-break:break-all}`,
+    `.help-link:hover{text-decoration:underline}`,
     `@media(max-width:980px){.layout{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}}`,
     `@media(max-width:600px){.page-header h1{font-size:24px}.card{padding:14px}.form-grid input,.form-grid select,.profile-form input{height:44px}.actions .primary{width:100%;min-height:44px}.two-col{grid-template-columns:1fr}.profile-actions{flex-direction:column-reverse}.profile-actions button{width:100%;min-height:44px}.preview-row{grid-template-columns:1fr 1fr}}`
   ]

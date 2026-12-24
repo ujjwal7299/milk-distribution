@@ -7,6 +7,8 @@
   --brand-soft: #eaf5ef;
   --surface: #ffffff;
   --surface-muted: #f6faf7;
+  --header-bg: rgba(255, 255, 255, 0.92);
+  --nav-bg: rgba(255, 255, 255, 0.96);
   --bg: #f1f6f3;
   --border: #dfeae3;
   --border-strong: #cddbd2;
@@ -17,6 +19,49 @@
   --shadow-sm: 0 1px 3px rgba(15, 54, 40, 0.05), 0 4px 12px rgba(15, 54, 40, 0.03);
   --shadow-md: 0 12px 32px rgba(15, 54, 40, 0.14);
   --radius: 14px;
+}
+
+[data-theme="dark"] {
+  --brand: #2ea06f;
+  --brand-hover: #25875d;
+  --brand-dark: #e6f2ec;
+  --brand-soft: #17382a;
+  --surface: #13211b;
+  --surface-muted: #192b23;
+  --header-bg: rgba(19, 33, 27, 0.92);
+  --nav-bg: rgba(19, 33, 27, 0.96);
+  --bg: #0c1612;
+  --border: #253b31;
+  --border-strong: #314e41;
+  --text: #e7f1ec;
+  --muted: #98b0a4;
+  --danger: #f87171;
+  --danger-soft: #3a1a1d;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28), 0 4px 12px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background: var(--surface-muted) !important;
+  color: var(--text) !important;
+  border-color: var(--border-strong) !important;
+}
+
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: var(--muted);
+}
+
+[data-theme="dark"] .card,
+[data-theme="dark"] .panel,
+[data-theme="dark"] .modal,
+[data-theme="dark"] .form-card,
+[data-theme="dark"] .table-wrap,
+[data-theme="dark"] .summary-card {
+  background: var(--surface);
+  color: var(--text);
 }
 
 * {

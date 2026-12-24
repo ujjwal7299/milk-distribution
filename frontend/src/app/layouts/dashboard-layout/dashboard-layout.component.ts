@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { NgIf } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../features/auth/services/auth.service';
+import { ThemeService } from '../../core/services/theme.service';
 
 @Component({
   standalone: true,
@@ -26,6 +27,7 @@ import { AuthService } from '../../features/auth/services/auth.service';
           <a routerLink="/reports" routerLinkActive="active">Reports</a>
           <a routerLink="/settings" routerLinkActive="active">Settings</a>
         </nav>
+        <div class="sidebar-foot">Built by <strong>Ujjwal Singh</strong></div>
       </aside>
 
       <div class="drawer-backdrop" *ngIf="menuOpen" (click)="closeMenu()"></div>
@@ -46,6 +48,7 @@ import { AuthService } from '../../features/auth/services/auth.service';
           <a routerLink="/reports" routerLinkActive="active" (click)="closeMenu()">Reports</a>
           <a routerLink="/settings" routerLinkActive="active" (click)="closeMenu()">Settings</a>
         </nav>
+        <div class="sidebar-foot">Built by <strong>Ujjwal Singh</strong></div>
       </aside>
 
       <main>
@@ -56,7 +59,20 @@ import { AuthService } from '../../features/auth/services/auth.service';
             </button>
             <strong>Supplier Dashboard</strong>
           </div>
-          <button type="button" class="logout-btn" (click)="logout()">Logout</button>
+          <div class="header-actions">
+            <button
+              type="button"
+              class="theme-btn"
+              (click)="toggleTheme()"
+              [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+              [title]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+            >
+              <svg *ngIf="!theme.isDark()" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              <svg *ngIf="theme.isDark()" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+              <span class="theme-label">{{theme.isDark() ? 'Light' : 'Dark'}}</span>
+            </button>
+            <button type="button" class="logout-btn" (click)="logout()">Logout</button>
+          </div>
         </header>
         <section class="content"><router-outlet /></section>
       </main>
@@ -86,7 +102,9 @@ import { AuthService } from '../../features/auth/services/auth.service';
     </div>`,
   styles: [
     `.shell{min-height:100vh;display:grid;grid-template-columns:248px 1fr}`,
-    `.sidebar{background:linear-gradient(180deg,#0f3628 0%,#144533 100%);color:white;padding:22px 18px}`,
+    `.sidebar{background:linear-gradient(180deg,#0f3628 0%,#144533 100%);color:white;padding:22px 18px;display:flex;flex-direction:column}`,
+    `.sidebar-foot{margin-top:auto;padding-top:18px;border-top:1px solid rgba(255,255,255,.12);font-size:12px;color:#a8c8b9}`,
+    `.sidebar-foot strong{color:white}`,
     `.brand{display:flex;align-items:center;gap:11px}`,
     `.brand-badge{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:#2ea06f;color:white;font-weight:800;font-size:14px;flex:0 0 auto}`,
     `.sidebar h2{font-size:17px;margin:0;line-height:1.2}`,
@@ -96,20 +114,28 @@ import { AuthService } from '../../features/auth/services/auth.service';
     `.sidebar nav a:hover,.mobile-drawer nav a:hover{background:rgba(255,255,255,.08);color:white}`,
     `.sidebar nav a.active,.mobile-drawer nav a.active{background:#1e7a55;color:white;box-shadow:0 2px 8px rgba(0,0,0,.15)}`,
     `main{background:var(--bg);min-width:0}`,
-    `header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:15}`,
+    `header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:var(--header-bg);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:15}`,
     `.header-left{display:flex;align-items:center;gap:10px;font-size:16px}`,
-    `.menu-btn{display:none;border:1px solid var(--border);background:white;color:var(--brand-dark);border-radius:10px;width:40px;height:40px;cursor:pointer}`,
-    `.logout-btn{border:1px solid var(--border);background:white;color:var(--brand);border-radius:10px;padding:8px 14px;font-weight:650;cursor:pointer;min-height:40px}`,
+    `.header-actions{display:flex;align-items:center;gap:8px}`,
+    `.menu-btn{display:none;border:1px solid var(--border);background:var(--surface);color:var(--brand-dark);border-radius:10px;width:40px;height:40px;cursor:pointer}`,
+    `.theme-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:10px;padding:8px 12px;font-weight:650;font-size:13px;cursor:pointer;min-height:40px}`,
+    `.theme-btn:hover{background:var(--brand-soft);border-color:var(--border-strong)}`,
+    `.logout-btn{border:1px solid var(--border);background:var(--surface);color:var(--brand);border-radius:10px;padding:8px 14px;font-weight:650;cursor:pointer;min-height:40px}`,
     `.logout-btn:hover{background:var(--brand-soft);border-color:var(--border-strong)}`,
     `.content{padding:26px 28px;max-width:1360px}`,
     `.drawer-backdrop,.mobile-drawer,.bottom-nav{display:none}`,
-    `@media(max-width:768px){.shell{grid-template-columns:1fr}.sidebar{display:none}header{height:56px;padding:0 14px}.menu-btn{display:grid;place-items:center}.logout-btn{padding:6px 12px;min-height:38px;font-size:13px}.content{padding:16px 14px calc(86px + env(safe-area-inset-bottom))}.drawer-backdrop{display:block;position:fixed;inset:0;background:rgba(15,36,28,.45);backdrop-filter:blur(2px);z-index:40}.mobile-drawer{display:block;position:fixed;top:0;left:0;bottom:0;width:265px;max-width:82vw;background:linear-gradient(180deg,#0f3628 0%,#144533 100%);color:white;padding:18px;z-index:50;transform:translateX(-100%);transition:transform .2s ease}.mobile-drawer.open{transform:translateX(0)}.drawer-head{display:flex;justify-content:space-between;align-items:center}.drawer-head strong{font-size:17px}.drawer-head button{border:0;background:rgba(255,255,255,.1);border-radius:10px;color:white;font-size:22px;width:38px;height:38px;cursor:pointer}.bottom-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--border);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:35;box-shadow:0 -4px 16px rgba(15,54,40,.06)}.bottom-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:var(--muted);font-size:11px;font-weight:600;padding:6px 2px;border-radius:10px;min-height:52px}.bottom-nav a.active{color:var(--brand);background:var(--brand-soft)}}`
+    `@media(max-width:768px){.shell{grid-template-columns:1fr}.sidebar{display:none}header{height:56px;padding:0 14px}.menu-btn{display:grid;place-items:center}.theme-btn{padding:6px 10px;min-height:38px}.theme-label{display:none}.logout-btn{padding:6px 12px;min-height:38px;font-size:13px}.content{padding:16px 14px calc(86px + env(safe-area-inset-bottom))}.drawer-backdrop{display:block;position:fixed;inset:0;background:rgba(15,36,28,.45);backdrop-filter:blur(2px);z-index:40}.mobile-drawer{display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;width:265px;max-width:82vw;background:linear-gradient(180deg,#0f3628 0%,#144533 100%);color:white;padding:18px;z-index:50;transform:translateX(-100%);transition:transform .2s ease}.mobile-drawer.open{transform:translateX(0)}.drawer-head{display:flex;justify-content:space-between;align-items:center}.drawer-head strong{font-size:17px}.drawer-head button{border:0;background:rgba(255,255,255,.1);border-radius:10px;color:white;font-size:22px;width:38px;height:38px;cursor:pointer}.bottom-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;background:var(--nav-bg);backdrop-filter:blur(10px);border-top:1px solid var(--border);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:35;box-shadow:0 -4px 16px rgba(15,54,40,.06)}.bottom-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:var(--muted);font-size:11px;font-weight:600;padding:6px 2px;border-radius:10px;min-height:52px}.bottom-nav a.active{color:var(--brand);background:var(--brand-soft)}}`
   ]
 })
 export class DashboardLayoutComponent {
   private auth = inject(AuthService);
   private router = inject(Router);
+  readonly theme = inject(ThemeService);
   menuOpen = false;
+
+  toggleTheme(): void {
+    this.theme.toggle();
+  }
 
   toggleMenu(): void {
     this.menuOpen = !this.menuOpen;
