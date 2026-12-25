@@ -21,7 +21,12 @@ export class AuthService {
 
   register(payload: Record<string, string>): Observable<ApiResponse<Supplier>> {
     return this.http.post<ApiResponse<Supplier>>(`${environment.apiUrl}/auth/register`, payload, { withCredentials: true })
-      .pipe(tap(result => this.storeSupplier(result.data)));
+      .pipe(tap(result => {
+        const sub = result.data?.subscription_status;
+        if (result.data?.is_admin || sub === 'active' || sub === 'trial') {
+          this.storeSupplier(result.data);
+        }
+      }));
   }
 
   login(payload: { email: string; password: string }): Observable<ApiResponse<Supplier>> {
@@ -59,5 +64,9 @@ export class AuthService {
 
   isAuthenticated(): boolean {
     return this.getSupplier() !== null;
+  }
+
+  isAdmin(): boolean {
+    return Boolean(this.getSupplier()?.is_admin);
   }
 }

@@ -51,8 +51,10 @@ async def register(request: RegisterRequest, response: Response):
         "city": request.city,
         "state": request.state,
     })
-    set_auth_cookie(response, token)
-    return success("Supplier registered successfully", supplier)
+    if token:
+        set_auth_cookie(response, token)
+        return success("Supplier registered successfully", supplier)
+    return success("Account created. Please complete the ₹599 recharge to activate login.", supplier)
 
 
 @router.post("/login")

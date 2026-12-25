@@ -10,8 +10,8 @@ import { ThemeService } from '../../core/services/theme.service';
   selector: 'app-dashboard-layout',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, NgIf],
   template: `
-    <div class="shell">
-      <aside class="sidebar">
+    <div class="shell" [class.admin-shell]="auth.isAdmin()">
+      <aside class="sidebar" *ngIf="!auth.isAdmin()">
         <div class="brand">
           <img class="brand-badge" src="icons/cow-logo.png" alt="PureDairy cow logo">
           <div>
@@ -19,7 +19,7 @@ import { ThemeService } from '../../core/services/theme.service';
             <small>Smart Dairy &amp; Milk Ledger</small>
           </div>
         </div>
-        <nav>
+        <nav *ngIf="!auth.isAdmin()">
           <a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">Dashboard</a>
           <a routerLink="/customers" routerLinkActive="active">Customers</a>
           <a routerLink="/deliveries" routerLinkActive="active">Deliveries</a>
@@ -28,11 +28,14 @@ import { ThemeService } from '../../core/services/theme.service';
           <a routerLink="/reports" routerLinkActive="active">Reports</a>
           <a routerLink="/settings" routerLinkActive="active">Settings</a>
         </nav>
+        <nav *ngIf="auth.isAdmin()">
+          <a routerLink="/admin" routerLinkActive="active">Suppliers &amp; Payments</a>
+        </nav>
         <div class="sidebar-foot">Built by <strong>Ujjwal Singh</strong></div>
       </aside>
 
       <div class="drawer-backdrop" *ngIf="menuOpen" (click)="closeMenu()"></div>
-      <aside class="mobile-drawer" [class.open]="menuOpen">
+      <aside class="mobile-drawer" *ngIf="!auth.isAdmin()" [class.open]="menuOpen">
         <div class="drawer-head">
           <div class="brand">
             <img class="brand-badge" src="icons/cow-logo.png" alt="PureDairy cow logo">
@@ -40,7 +43,7 @@ import { ThemeService } from '../../core/services/theme.service';
           </div>
           <button type="button" (click)="closeMenu()" aria-label="Close menu">×</button>
         </div>
-        <nav>
+        <nav *ngIf="!auth.isAdmin()">
           <a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}" (click)="closeMenu()">Dashboard</a>
           <a routerLink="/customers" routerLinkActive="active" (click)="closeMenu()">Customers</a>
           <a routerLink="/deliveries" routerLinkActive="active" (click)="closeMenu()">Deliveries</a>
@@ -49,18 +52,32 @@ import { ThemeService } from '../../core/services/theme.service';
           <a routerLink="/reports" routerLinkActive="active" (click)="closeMenu()">Reports</a>
           <a routerLink="/settings" routerLinkActive="active" (click)="closeMenu()">Settings</a>
         </nav>
+        <nav *ngIf="auth.isAdmin()">
+          <a routerLink="/admin" routerLinkActive="active" (click)="closeMenu()">Suppliers &amp; Payments</a>
+        </nav>
         <div class="sidebar-foot">Built by <strong>Ujjwal Singh</strong></div>
       </aside>
 
       <main>
         <header>
           <div class="header-left">
-            <button type="button" class="menu-btn" (click)="toggleMenu()" aria-label="Open menu">
+            <button *ngIf="!auth.isAdmin()" type="button" class="menu-btn" (click)="toggleMenu()" aria-label="Open menu">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
             </button>
-            <strong>Supplier Dashboard</strong>
+            <img *ngIf="auth.isAdmin()" class="header-logo" src="icons/cow-logo.png" alt="PureDairy">
+            <strong>{{auth.isAdmin() ? 'PureDairy Admin' : 'Supplier Dashboard'}}</strong>
           </div>
           <div class="header-actions">
+            <a
+              *ngIf="!auth.isAdmin() && auth.getSupplier() as sup"
+              class="plan-pill"
+              [class.trial]="sup.subscription_status === 'trial'"
+              [routerLink]="['/recharge']"
+              [queryParams]="{email: sup.email}"
+              title="View or extend plan"
+            >
+              {{sup.subscription_status === 'trial' ? 'Trial' : 'Active'}} · {{sup.remaining_days ?? 0}}d left
+            </a>
             <button
               *ngIf="pwa.canInstall()"
               type="button"
@@ -87,7 +104,7 @@ import { ThemeService } from '../../core/services/theme.service';
         <section class="content"><router-outlet /></section>
       </main>
 
-      <nav class="bottom-nav" aria-label="Quick navigation">
+      <nav class="bottom-nav" *ngIf="!auth.isAdmin()" aria-label="Quick navigation">
         <a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
           <span>Home</span>
@@ -112,6 +129,8 @@ import { ThemeService } from '../../core/services/theme.service';
     </div>`,
   styles: [
     `.shell{min-height:100vh;display:grid;grid-template-columns:248px 1fr}`,
+    `.shell.admin-shell{grid-template-columns:1fr}`,
+    `.header-logo{width:32px;height:32px;border-radius:8px;object-fit:cover;background:#17694a}`,
     `.sidebar{background:linear-gradient(180deg,#0f3628 0%,#144533 100%);color:white;padding:22px 18px;display:flex;flex-direction:column}`,
     `.sidebar-foot{margin-top:auto;padding-top:18px;border-top:1px solid rgba(255,255,255,.12);font-size:12px;color:#a8c8b9}`,
     `.sidebar-foot strong{color:white}`,
@@ -127,6 +146,8 @@ import { ThemeService } from '../../core/services/theme.service';
     `header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:var(--header-bg);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:15}`,
     `.header-left{display:flex;align-items:center;gap:10px;font-size:16px}`,
     `.header-actions{display:flex;align-items:center;gap:8px}`,
+    `.plan-pill{display:inline-flex;align-items:center;text-decoration:none;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700;background:var(--brand-soft);color:var(--brand);border:1px solid var(--border-strong);white-space:nowrap}`,
+    `.plan-pill.trial{background:#fef3c7;color:#92400e;border-color:#fcd34d}`,
     `.menu-btn{display:none;border:1px solid var(--border);background:var(--surface);color:var(--brand-dark);border-radius:10px;width:40px;height:40px;cursor:pointer}`,
     `.theme-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:10px;padding:8px 12px;font-weight:650;font-size:13px;cursor:pointer;min-height:40px}`,
     `.install-btn{border:0;background:var(--brand);color:white;border-radius:10px;padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer;min-height:40px}`,
@@ -140,7 +161,7 @@ import { ThemeService } from '../../core/services/theme.service';
   ]
 })
 export class DashboardLayoutComponent {
-  private auth = inject(AuthService);
+  readonly auth = inject(AuthService);
   private router = inject(Router);
   readonly theme = inject(ThemeService);
   readonly pwa = inject(PwaInstallService);

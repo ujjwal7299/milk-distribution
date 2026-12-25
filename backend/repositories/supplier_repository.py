@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timezone
 from bson import ObjectId
 from motor.motor_asyncio import AsyncIOMotorDatabase
@@ -144,3 +145,39 @@ class SupplierRepository:
 
     async def delete_email_verification(self, email: str) -> None:
         await self.email_verifications.delete_one({"email": email.lower()})
+
+    async def list_suppliers(self, search: str = "") -> list[dict]:
+        query: dict = {}
+        if search.strip():
+            pattern = re.escape(search.strip())
+            query["$or"] = [
+                {"full_name": {"$regex": pattern, "$options": "i"}},
+                {"business_name": {"$regex": pattern, "$options": "i"}},
+                {"mobile": {"$regex": pattern, "$options": "i"}},
+                {"email": {"$regex": pattern, "$options": "i"}},
+            ]
+        return await self.suppliers.find(query).sort("created_at", -1).to_list(length=500)
+
+    async def set_subscription(
+        self,
+        supplier_id: ObjectId,
+        status: str,
+        expires_at: datetime | None,
+    ) -> dict | None:
+        return await self.suppliers.find_one_and_update(
+            {"_id": supplier_id},
+            {
+                "$set": {
+                    "subscription_status": status,
+                    "subscription_expires_at": expires_at,
+                    "updated_at": datetime.now(timezone.utc),
+                }
+            },
+            return_document=ReturnDocument.AFTER,
+        )
+
+    async def mark_expiry_reminded(self, supplier_id: ObjectId, field: str, marker: str) -> None:
+        await self.suppliers.update_one(
+            {"_id": supplier_id},
+            {"$set": {field: marker}},
+        )

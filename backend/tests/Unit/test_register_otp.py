@@ -137,6 +137,8 @@ class RegisterOtpTests(unittest.TestCase):
             "state": "",
         }))
         self.assertEqual(supplier["email"], "new@example.com")
+        self.assertEqual(supplier["subscription_status"], "trial")
+        self.assertEqual(supplier["remaining_days"], 3)
         self.assertTrue(token)
         self.assertEqual(len(self.verifications.docs), 0)
 

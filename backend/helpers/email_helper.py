@@ -95,3 +95,106 @@ async def send_registration_otp_email(to_email: str, to_name: str, otp: str, ttl
         ),
         not_configured_message="Email verification service is not configured",
     )
+
+
+async def send_admin_utr_notification_email(
+    admin_email: str,
+    supplier_name: str,
+    supplier_email: str,
+    mobile: str,
+    amount: int,
+    utr_number: str,
+    months: int = 1,
+    plan_days: int = 30,
+) -> None:
+    await _send_brevo_email(
+        to_email=admin_email,
+        to_name="PureDairy Admin",
+        subject=f"New ₹{amount} Recharge UTR Submitted ({months} mo / {plan_days}d) — {supplier_name or supplier_email}",
+        text_content=(
+            f"A supplier submitted a ₹{amount} UPI recharge for approval:\n\n"
+            f"Supplier: {supplier_name}\n"
+            f"Email: {supplier_email}\n"
+            f"Mobile: {mobile}\n"
+            f"Plan Duration: {months} month(s) ({plan_days} days)\n"
+            f"Amount: ₹{amount}\n"
+            f"UTR Number: {utr_number}\n\n"
+            "Open the PureDairy Admin Console to verify and approve."
+        ),
+        html_content=(
+            f"<p>A supplier submitted a <strong>₹{amount}</strong> UPI recharge for approval:</p>"
+            "<ul>"
+            f"<li><strong>Supplier:</strong> {supplier_name}</li>"
+            f"<li><strong>Email:</strong> {supplier_email}</li>"
+            f"<li><strong>Mobile:</strong> {mobile}</li>"
+            f"<li><strong>Duration:</strong> {months} month(s) ({plan_days} days)</li>"
+            f"<li><strong>Amount:</strong> ₹{amount}</li>"
+            f"<li><strong>UTR Number:</strong> <code>{utr_number}</code></li>"
+            "</ul>"
+            "<p>Open the PureDairy Admin Console to verify and approve.</p>"
+        ),
+        not_configured_message="Notification email service is not configured",
+    )
+
+
+async def send_expiry_reminder_email(
+    to_email: str,
+    to_name: str,
+    is_expired: bool,
+    expires_at_str: str,
+    amount: int,
+) -> None:
+    subject = (
+        "Your PureDairy Subscription Has Expired"
+        if is_expired
+        else "Reminder: Your PureDairy Plan Expires Tomorrow"
+    )
+    status_line = (
+        f"Your PureDairy subscription expired on {expires_at_str}."
+        if is_expired
+        else f"Your PureDairy subscription will expire tomorrow ({expires_at_str})."
+    )
+    await _send_brevo_email(
+        to_email=to_email,
+        to_name=to_name,
+        subject=subject,
+        text_content=(
+            f"Hi {to_name or 'Supplier'},\n\n"
+            f"{status_line}\n"
+            f"Please recharge (starting at ₹{amount}) in PureDairy to continue uninterrupted access. "
+            "All your customer records and balances are safely preserved."
+        ),
+        html_content=(
+            f"<p>Hi {to_name or 'Supplier'},</p>"
+            f"<p><strong>{status_line}</strong></p>"
+            f"<p>Please recharge (starting at ₹{amount}) in PureDairy to continue uninterrupted access. "
+            "All your customer records and balances are safely preserved.</p>"
+        ),
+        not_configured_message="Notification email service is not configured",
+    )
+
+
+async def send_subscription_activated_email(
+    to_email: str,
+    to_name: str,
+    amount: int,
+    expires_at_str: str,
+) -> None:
+    await _send_brevo_email(
+        to_email=to_email,
+        to_name=to_name,
+        subject="Your PureDairy Subscription is Active!",
+        text_content=(
+            f"Hi {to_name or 'Supplier'},\n\n"
+            f"Your ₹{amount} PureDairy payment has been approved.\n"
+            f"Your account is active until {expires_at_str}.\n\n"
+            "You can now sign in and manage your dairy operations."
+        ),
+        html_content=(
+            f"<p>Hi {to_name or 'Supplier'},</p>"
+            f"<p>Your <strong>₹{amount}</strong> PureDairy payment has been approved.</p>"
+            f"<p>Your account is active until <strong>{expires_at_str}</strong>.</p>"
+            "<p>You can now sign in and manage your dairy operations.</p>"
+        ),
+        not_configured_message="Notification email service is not configured",
+    )

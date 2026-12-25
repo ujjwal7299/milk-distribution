@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../auth/services/auth.service';
 import { Supplier } from '../../auth/models/supplier.model';
 import { CustomerPricePreview, PriceHikeHistoryItem, SettingsService } from '../services/settings.service';
@@ -15,7 +16,7 @@ interface GroupedPricePreview {
 @Component({
   selector: 'app-settings-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
   template: `
     <div class="page-header">
       <div>
@@ -187,6 +188,23 @@ interface GroupedPricePreview {
           </div>
         </section>
 
+        <section class="card plan-card" *ngIf="supplier && !supplier.is_admin">
+          <div class="profile-header">
+            <h2>Subscription &amp; Plan</h2>
+            <a class="secondary-btn extend-link" [routerLink]="['/recharge']" [queryParams]="{email: supplier.email}">
+              Extend / Renew
+            </a>
+          </div>
+          <div class="profile-list">
+            <div><span>Status</span><strong class="plan-active">{{(supplier.subscription_status || 'active') | titlecase}}</strong></div>
+            <div><span>Remaining days</span><strong>{{supplier.remaining_days ?? 0}} day(s)</strong></div>
+            <div *ngIf="supplier.subscription_expires_at">
+              <span>Valid until</span>
+              <strong>{{supplier.subscription_expires_at | date:'dd MMM yyyy, h:mm a'}}</strong>
+            </div>
+          </div>
+        </section>
+
         <section class="card help-card">
           <h2>Help &amp; Support</h2>
           <p class="help-text">Need help, found an issue, or have a feature request? Reach out anytime.</p>
@@ -244,6 +262,8 @@ interface GroupedPricePreview {
     `.help-text{margin:0 0 12px;color:var(--muted);font-size:14px}`,
     `.help-link{color:var(--brand);font-weight:700;text-decoration:none;word-break:break-all}`,
     `.help-link:hover{text-decoration:underline}`,
+    `.extend-link{text-decoration:none;display:inline-flex;align-items:center}`,
+    `.plan-active{color:var(--brand)}`,
     `@media(max-width:980px){.layout{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}}`,
     `@media(max-width:600px){.page-header h1{font-size:24px}.card{padding:14px}.form-grid input,.form-grid select,.profile-form input{height:44px}.actions .primary{width:100%;min-height:44px}.two-col{grid-template-columns:1fr}.profile-actions{flex-direction:column-reverse}.profile-actions button{width:100%;min-height:44px}.preview-row{grid-template-columns:1fr 1fr}}`
   ]

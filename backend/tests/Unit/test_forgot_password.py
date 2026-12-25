@@ -75,6 +75,8 @@ class ForgotPasswordTests(unittest.TestCase):
                 "mobile": "9876543210",
                 "password_hash": self.old_hash,
                 "account_status": "active",
+                "subscription_status": "active",
+                "subscription_expires_at": datetime.now(timezone.utc) + timedelta(days=30),
                 "token_version": 1,
             }
         ])

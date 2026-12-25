@@ -88,9 +88,15 @@ export class RegisterPageComponent {
     if (this.form.invalid || this.otpForm.invalid) return;
     this.loading.set(true); this.error.set('');
     this.auth.register({ ...this.form.getRawValue(), otp: this.otpForm.controls.otp.value.trim() }).subscribe({
-      next: () => {
+      next: res => {
         this.loading.set(false);
-        this.router.navigate(['/dashboard']);
+        if (res.data?.is_admin) {
+          this.router.navigate(['/admin']);
+        } else if (res.data?.subscription_status === 'trial' || res.data?.subscription_status === 'active') {
+          this.router.navigate(['/dashboard']);
+        } else {
+          this.router.navigate(['/recharge'], { queryParams: { email: this.form.controls.email.value } });
+        }
       },
       error: err => {
         this.error.set(err.error?.message || 'Unable to create account');

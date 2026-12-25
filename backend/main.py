@@ -8,6 +8,7 @@ from pymongo.errors import PyMongoError
 
 from config.database import close_database, get_database
 from config.settings import get_settings
+from controllers.admin_controller import router as admin_router
 from controllers.auth_controller import router as auth_router
 from controllers.billing_controller import router as billing_router
 from controllers.customer_controller import router as customer_router
@@ -15,6 +16,7 @@ from controllers.delivery_controller import router as delivery_router
 from controllers.payment_controller import router as payment_router
 from controllers.report_controller import router as report_router
 from controllers.settings_controller import router as settings_router
+from controllers.subscription_controller import router as subscription_router
 from repositories.delivery_repository import DeliveryRepository
 from repositories.payment_repository import PaymentRepository
 from repositories.supplier_repository import SupplierRepository
@@ -39,6 +41,8 @@ app.add_middleware(
 )
 
 app.include_router(auth_router, prefix="/api/v1")
+app.include_router(subscription_router, prefix="/api/v1")
+app.include_router(admin_router, prefix="/api/v1")
 app.include_router(billing_router, prefix="/api/v1")
 app.include_router(customer_router, prefix="/api/v1")
 app.include_router(delivery_router, prefix="/api/v1")

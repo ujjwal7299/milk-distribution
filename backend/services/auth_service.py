@@ -7,8 +7,15 @@ import bcrypt
 from config.database import get_database
 from config.settings import get_settings
 from exceptions.api_exception import ApiException
-from helpers.email_helper import send_password_reset_email, send_registration_otp_email
+from helpers.email_helper import send_expiry_reminder_email, send_password_reset_email, send_registration_otp_email
 from helpers.jwt_helper import create_access_token
+from helpers.subscription_helper import (
+    effective_subscription_status,
+    is_admin_supplier,
+    is_subscription_active,
+    parse_utc,
+    remaining_subscription_days,
+)
 from repositories.supplier_repository import SupplierRepository
 
 
@@ -47,7 +54,7 @@ class AuthService:
         )
         await self.repository.upsert_email_verification(normalized_email, otp_hash, expires_at, now)
 
-    async def register(self, data: dict) -> tuple[dict, str]:
+    async def register(self, data: dict) -> tuple[dict, str | None]:
         normalized_email = data["email"].lower().strip()
         if await self.repository.find_by_email(normalized_email):
             raise ApiException(409, "An account with this email already exists", {"email": "Email is already registered"})
@@ -76,13 +83,30 @@ class AuthService:
             raise ApiException(422, "Invalid or expired verification code")
 
         password = data.pop("password")
+        settings = get_settings()
+        is_admin = normalized_email == str(settings.admin_email or "").lower().strip()
+        trial_days = int(settings.trial_days or 0)
+        if is_admin:
+            sub_status = "active"
+            sub_expires = None
+        elif trial_days > 0:
+            sub_status = "trial"
+            sub_expires = datetime.now(timezone.utc) + timedelta(days=trial_days)
+        else:
+            sub_status = "pending"
+            sub_expires = None
+
         supplier = await self.repository.create({
             **data,
             "email": normalized_email,
             "password_hash": bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode(),
+            "is_admin": is_admin,
+            "subscription_status": sub_status,
+            "subscription_expires_at": sub_expires,
         })
         await self.repository.delete_email_verification(normalized_email)
-        token = create_access_token(str(supplier["_id"]), supplier["token_version"])
+        can_enter = is_admin or sub_status == "trial"
+        token = create_access_token(str(supplier["_id"]), supplier["token_version"]) if can_enter else None
         return self.public_supplier(supplier), token
 
     async def login(self, email: str, password: str) -> tuple[dict, str]:
@@ -91,6 +115,28 @@ class AuthService:
             raise ApiException(401, "Invalid email or password")
         if supplier.get("account_status", "inactive") != "active":
             raise ApiException(403, "This account is inactive")
+        if not is_admin_supplier(supplier) and not is_subscription_active(supplier):
+            settings = get_settings()
+            expires_at = parse_utc(supplier.get("subscription_expires_at"))
+            if expires_at is not None:
+                marker = expires_at.isoformat()
+                if supplier.get("reminded_expired_for") != marker:
+                    try:
+                        await send_expiry_reminder_email(
+                            to_email=supplier["email"],
+                            to_name=supplier.get("full_name", ""),
+                            is_expired=True,
+                            expires_at_str=expires_at.strftime("%d %b %Y"),
+                            amount=settings.plan_amount,
+                        )
+                        await self.repository.mark_expiry_reminded(supplier["_id"], "reminded_expired_for", marker)
+                    except Exception:
+                        pass
+            raise ApiException(
+                403,
+                f"Your ₹{settings.plan_amount} subscription is inactive or expired. Please recharge to continue.",
+                {"code": "SUBSCRIPTION_REQUIRED", "email": supplier["email"]},
+            )
 
         token = create_access_token(str(supplier["_id"]), supplier.get("token_version", 1))
         return self.public_supplier(supplier), token
@@ -154,6 +200,7 @@ class AuthService:
 
     @staticmethod
     def public_supplier(supplier: dict) -> dict:
+        expires_at = supplier.get("subscription_expires_at")
         return {
             "id": str(supplier["_id"]),
             "full_name": supplier["full_name"],
@@ -164,4 +211,8 @@ class AuthService:
             "city": supplier.get("city", ""),
             "state": supplier.get("state", ""),
             "account_status": supplier.get("account_status", "active"),
+            "is_admin": is_admin_supplier(supplier),
+            "subscription_status": effective_subscription_status(supplier),
+            "subscription_expires_at": expires_at.isoformat() if hasattr(expires_at, "isoformat") else expires_at,
+            "remaining_days": remaining_subscription_days(supplier),
         }
