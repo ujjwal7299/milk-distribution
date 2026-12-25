@@ -272,10 +272,18 @@ export class AdminPageComponent implements OnInit {
   }
 
   activate(sup: AdminSupplierItem): void {
+    const input = window.prompt(`Activate ${sup.full_name} for how many days? (leave blank for default plan days)`, '');
+    if (input === null) return;
+    const trimmed = input.trim();
+    const customDays = trimmed ? Number(trimmed) : undefined;
+    if (customDays !== undefined && (!Number.isInteger(customDays) || customDays < 1 || customDays > 3650)) {
+      this.error.set('Enter a valid number of days between 1 and 3650.');
+      return;
+    }
     this.busyId.set(sup.id);
     this.feedback.set('');
     this.error.set('');
-    this.api.activateSupplier(sup.id).subscribe({
+    this.api.activateSupplier(sup.id, customDays).subscribe({
       next: res => {
         this.busyId.set('');
         this.feedback.set(res.message || 'Supplier activated.');
