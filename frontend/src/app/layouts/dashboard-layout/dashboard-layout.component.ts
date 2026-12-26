@@ -22,7 +22,6 @@ import { ThemeService } from '../../core/services/theme.service';
         <nav *ngIf="!auth.isAdmin()">
           <a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">Dashboard</a>
           <a routerLink="/customers" routerLinkActive="active">Customers</a>
-          <a routerLink="/deliveries" routerLinkActive="active">Deliveries</a>
           <a routerLink="/billing" routerLinkActive="active">Billing</a>
           <a routerLink="/payments" routerLinkActive="active">Payments</a>
           <a routerLink="/reports" routerLinkActive="active">Reports</a>
@@ -46,7 +45,6 @@ import { ThemeService } from '../../core/services/theme.service';
         <nav *ngIf="!auth.isAdmin()">
           <a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}" (click)="closeMenu()">Dashboard</a>
           <a routerLink="/customers" routerLinkActive="active" (click)="closeMenu()">Customers</a>
-          <a routerLink="/deliveries" routerLinkActive="active" (click)="closeMenu()">Deliveries</a>
           <a routerLink="/billing" routerLinkActive="active" (click)="closeMenu()">Billing</a>
           <a routerLink="/payments" routerLinkActive="active" (click)="closeMenu()">Payments</a>
           <a routerLink="/reports" routerLinkActive="active" (click)="closeMenu()">Reports</a>

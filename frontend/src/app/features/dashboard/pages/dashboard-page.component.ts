@@ -32,11 +32,22 @@ import { DashboardCustomer, DashboardData, DeliveryService } from '../../deliver
           <button class="primary" type="submit">Search</button>
           <button type="button" *ngIf="appliedSearch" (click)="clearSearch()">Clear</button>
         </form>
+        <div class="filter-pills" role="tablist" aria-label="Filter by delivery status">
+          <button type="button" class="filter-pill" [class.active]="deliveryFilter === 'all'" (click)="deliveryFilter = 'all'">
+            All ({{customers.length}})
+          </button>
+          <button type="button" class="filter-pill" [class.active]="deliveryFilter === 'distributed'" (click)="deliveryFilter = 'distributed'">
+            Distributed ({{distributedCount}})
+          </button>
+          <button type="button" class="filter-pill" [class.active]="deliveryFilter === 'pending'" (click)="deliveryFilter = 'pending'">
+            Non-distributed ({{pendingCount}})
+          </button>
+        </div>
         <p class="feedback" *ngIf="message">{{message}}</p>
 
         <div class="loading" *ngIf="loading">Loading customers…</div>
-        <div class="empty" *ngIf="!loading && customers.length === 0">No customers found.</div>
-        <div class="customer-table" *ngIf="!loading && customers.length > 0">
+        <div class="empty" *ngIf="!loading && filteredCustomers.length === 0">No customers found.</div>
+        <div class="customer-table" *ngIf="!loading && filteredCustomers.length > 0">
           <div class="table-row table-head">
             <strong>Name</strong>
             <strong>Mobile</strong>
@@ -45,7 +56,7 @@ import { DashboardCustomer, DashboardData, DeliveryService } from '../../deliver
             <strong>Actions</strong>
             <strong>Remaining amount</strong>
           </div>
-          <div class="table-row" *ngFor="let customer of customers">
+          <div class="table-row" *ngFor="let customer of filteredCustomers">
             <span>
               <strong>{{customer.name}}</strong>
               <small *ngIf="customer.distributed_today">Distributed today {{customer.today_quantity | number:'1.0-3'}} L</small>
@@ -87,6 +98,9 @@ import { DashboardCustomer, DashboardData, DeliveryService } from '../../deliver
     `.cards article{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;display:grid;gap:8px;box-shadow:var(--shadow-sm)}`,
     `.cards span{color:var(--muted);font-size:13px;font-weight:550}.cards strong{font-size:26px;letter-spacing:-0.01em}`,
     `.section-header button,.search-bar button,.row-actions button{border:1px solid var(--border-strong);background:white;border-radius:10px;padding:10px 14px;color:var(--brand);font-weight:650;cursor:pointer;min-height:42px}`,
+    `.filter-pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}`,
+    `.filter-pill{border:1px solid var(--border-strong);background:var(--surface-muted);color:var(--muted);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer;min-height:36px}`,
+    `.filter-pill.active{background:var(--brand-soft);border-color:var(--brand);color:var(--brand)}`,
     `.primary{border:0 !important;background:var(--brand) !important;color:white !important}`,
     `.primary:hover:not(:disabled){background:var(--brand-hover) !important}`,
     `.distributed-btn{background:var(--brand-soft) !important;color:var(--brand) !important;border-color:var(--border-strong) !important}`,
@@ -116,10 +130,29 @@ export class DashboardPageComponent implements OnInit {
   loading = true;
   searchText = '';
   appliedSearch = '';
+  deliveryFilter: 'all' | 'distributed' | 'pending' = 'all';
   message = '';
   busyId = '';
   adjustingId = '';
   adjustQuantity = 1;
+
+  get distributedCount(): number {
+    return this.customers.filter(c => c.distributed_today).length;
+  }
+
+  get pendingCount(): number {
+    return this.customers.filter(c => !c.distributed_today).length;
+  }
+
+  get filteredCustomers(): DashboardCustomer[] {
+    if (this.deliveryFilter === 'distributed') {
+      return this.customers.filter(c => c.distributed_today);
+    }
+    if (this.deliveryFilter === 'pending') {
+      return this.customers.filter(c => !c.distributed_today);
+    }
+    return this.customers;
+  }
 
   ngOnInit(): void {
     this.load();
