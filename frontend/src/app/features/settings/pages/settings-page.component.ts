@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../auth/services/auth.service';
 import { Supplier } from '../../auth/models/supplier.model';
 import { CustomerPricePreview, PriceHikeHistoryItem, SettingsService } from '../services/settings.service';
@@ -18,17 +18,69 @@ interface GroupedPricePreview {
   standalone: true,
   imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
   template: `
-    <div class="page-header">
+    <div class="page-header" *ngIf="!activeTab">
       <div>
         <h1>Settings</h1>
-        <p>Manage supplier profile and bulk milk price updates.</p>
+        <p>Choose a section to manage your account and preferences.</p>
       </div>
+    </div>
+
+    <div class="sub-header" *ngIf="activeTab">
+      <button type="button" class="back-btn" (click)="activeTab = null">← Back to Settings</button>
     </div>
 
     <div class="loading" *ngIf="loading">Loading settings…</div>
 
-    <div class="layout" *ngIf="!loading">
-      <section class="card hike-card">
+    <div class="menu-list" *ngIf="!loading && !activeTab">
+      <button type="button" class="menu-item" (click)="activeTab = 'price'">
+        <div class="menu-icon price">₹</div>
+        <div class="menu-copy">
+          <strong>Price Change</strong>
+          <span>Update milk rate per litre &amp; view recent changes</span>
+        </div>
+        <span class="chevron">›</span>
+      </button>
+
+      <button type="button" class="menu-item" (click)="activeTab = 'profile'">
+        <div class="menu-icon profile">👤</div>
+        <div class="menu-copy">
+          <strong>Supplier Profile</strong>
+          <span>{{supplier?.business_name || supplier?.full_name || 'Edit name, mobile, email & location'}}</span>
+        </div>
+        <span class="chevron">›</span>
+      </button>
+
+      <button type="button" class="menu-item" *ngIf="supplier && !supplier.is_admin" (click)="activeTab = 'plan'">
+        <div class="menu-icon plan">★</div>
+        <div class="menu-copy">
+          <strong>Subscription &amp; Plan</strong>
+          <span>{{(supplier.subscription_status || 'active') | titlecase}} · {{supplier.remaining_days ?? 0}} day(s) remaining</span>
+        </div>
+        <span class="chevron">›</span>
+      </button>
+
+      <button type="button" class="menu-item" (click)="activeTab = 'help'">
+        <div class="menu-icon help">?</div>
+        <div class="menu-copy">
+          <strong>Help &amp; Support</strong>
+          <span>Contact Ujjwal Singh · ujjwalsingh7299&#64;gmail.com</span>
+        </div>
+        <span class="chevron">›</span>
+      </button>
+
+      <button type="button" class="menu-item logout-item" (click)="logout()">
+        <div class="menu-icon logout">⎋</div>
+        <div class="menu-copy">
+          <strong>Logout</strong>
+          <span>Sign out of your PureDairy account</span>
+        </div>
+        <span class="chevron">›</span>
+      </button>
+    </div>
+
+    <div class="tab-content" *ngIf="!loading && activeTab">
+      <div class="layout" *ngIf="activeTab === 'price'">
+        <section class="card hike-card">
         <div class="card-head">
           <div>
             <h2>Milk price adjustment</h2>
@@ -134,95 +186,110 @@ interface GroupedPricePreview {
         </form>
       </section>
 
-      <div class="side-column">
-        <section class="card" *ngIf="supplier">
-          <div class="profile-header">
-            <h2>Supplier profile</h2>
-            <button type="button" class="secondary-btn" *ngIf="!editingProfile" (click)="startEditProfile()">Edit</button>
-          </div>
-
-          <div class="profile-list" *ngIf="!editingProfile">
-            <div><span>Full name</span><strong>{{supplier.full_name}}</strong></div>
-            <div><span>Business name</span><strong>{{supplier.business_name || '—'}}</strong></div>
-            <div><span>Mobile</span><strong>{{supplier.mobile_number}}</strong></div>
-            <div><span>Email</span><strong>{{supplier.email}}</strong></div>
-            <div><span>Location</span><strong>{{locationText || '—'}}</strong></div>
-          </div>
-
-          <form class="profile-form" *ngIf="editingProfile" [formGroup]="profileForm" (ngSubmit)="saveProfile()">
-            <label>Full name<input formControlName="full_name" placeholder="Full name"></label>
-            <label>Business name<input formControlName="business_name" placeholder="Business name"></label>
-            <label>Mobile number<input formControlName="mobile_number" placeholder="9876543210"></label>
-            <label>Email<input type="email" formControlName="email" placeholder="you@business.com"></label>
-            <label>Address<input formControlName="address" placeholder="Street / area"></label>
-            <div class="two-col">
-              <label>City<input formControlName="city" placeholder="City"></label>
-              <label>State<input formControlName="state" placeholder="State"></label>
-            </div>
-            <p class="error" *ngIf="profileError">{{profileError}}</p>
-            <div class="profile-actions">
-              <button type="button" class="secondary-btn" (click)="cancelEditProfile()">Cancel</button>
-              <button class="primary" type="submit" [disabled]="profileForm.invalid || savingProfile">
-                {{savingProfile ? 'Saving…' : 'Save profile'}}
-              </button>
-            </div>
-          </form>
-
-          <p class="feedback" *ngIf="profileFeedback">{{profileFeedback}}</p>
-        </section>
-
-        <section class="card">
-          <h2>Recent price changes</h2>
-          <div class="empty-inline" *ngIf="priceHikes.length === 0">No price changes applied yet.</div>
-          <div class="history-list" *ngIf="priceHikes.length > 0">
-            <div class="history-row" *ngFor="let item of priceHikes">
-              <div>
-                <strong [class.invalid-price]="item.amount < 0">{{formatDelta(item.amount)}}</strong>
-                <span>{{item.milk_type || 'All milk types'}} · {{item.status === 'active' ? 'Active only' : 'All customers'}}</span>
-              </div>
-              <div class="history-meta">
-                <strong>{{item.updated_count}} customers</strong>
-                <span>{{item.applied_at | date:'dd MMM yyyy, h:mm a'}}</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section class="card plan-card" *ngIf="supplier && !supplier.is_admin">
-          <div class="profile-header">
-            <h2>Subscription &amp; Plan</h2>
-            <a class="secondary-btn extend-link" [routerLink]="['/recharge']" [queryParams]="{email: supplier.email}">
-              Extend / Renew
-            </a>
-          </div>
-          <div class="profile-list">
-            <div><span>Status</span><strong class="plan-active">{{(supplier.subscription_status || 'active') | titlecase}}</strong></div>
-            <div><span>Remaining days</span><strong>{{supplier.remaining_days ?? 0}} day(s)</strong></div>
-            <div *ngIf="supplier.subscription_expires_at">
-              <span>Valid until</span>
-              <strong>{{supplier.subscription_expires_at | date:'dd MMM yyyy, h:mm a'}}</strong>
-            </div>
-          </div>
-        </section>
-
-        <section class="card help-card">
-          <h2>Help &amp; Support</h2>
-          <p class="help-text">Need help, found an issue, or have a feature request? Reach out anytime.</p>
-          <div class="profile-list">
-            <div><span>Developer</span><strong>Ujjwal Singh</strong></div>
+      <section class="card">
+        <h2>Recent price changes</h2>
+        <div class="empty-inline" *ngIf="priceHikes.length === 0">No price changes applied yet.</div>
+        <div class="history-list" *ngIf="priceHikes.length > 0">
+          <div class="history-row" *ngFor="let item of priceHikes">
             <div>
-              <span>Support email</span>
-              <a class="help-link" href="mailto:ujjwalsingh7299@gmail.com">ujjwalsingh7299@gmail.com</a>
+              <strong [class.invalid-price]="item.amount < 0">{{formatDelta(item.amount)}}</strong>
+              <span>{{item.milk_type || 'All milk types'}} · {{item.status === 'active' ? 'Active only' : 'All customers'}}</span>
+            </div>
+            <div class="history-meta">
+              <strong>{{item.updated_count}} customers</strong>
+              <span>{{item.applied_at | date:'dd MMM yyyy, h:mm a'}}</span>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
       </div>
+
+      <section class="card single-card" *ngIf="activeTab === 'profile' && supplier">
+        <div class="profile-header">
+          <h2>Supplier profile</h2>
+          <button type="button" class="secondary-btn" *ngIf="!editingProfile" (click)="startEditProfile()">Edit</button>
+        </div>
+
+        <div class="profile-list" *ngIf="!editingProfile">
+          <div><span>Full name</span><strong>{{supplier.full_name}}</strong></div>
+          <div><span>Business name</span><strong>{{supplier.business_name || '—'}}</strong></div>
+          <div><span>Mobile</span><strong>{{supplier.mobile_number}}</strong></div>
+          <div><span>Email</span><strong>{{supplier.email}}</strong></div>
+          <div><span>Location</span><strong>{{locationText || '—'}}</strong></div>
+        </div>
+
+        <form class="profile-form" *ngIf="editingProfile" [formGroup]="profileForm" (ngSubmit)="saveProfile()">
+          <label>Full name<input formControlName="full_name" placeholder="Full name"></label>
+          <label>Business name<input formControlName="business_name" placeholder="Business name"></label>
+          <label>Mobile number<input formControlName="mobile_number" placeholder="9876543210"></label>
+          <label>Email<input type="email" formControlName="email" placeholder="you@business.com"></label>
+          <label>Address<input formControlName="address" placeholder="Street / area"></label>
+          <div class="two-col">
+            <label>City<input formControlName="city" placeholder="City"></label>
+            <label>State<input formControlName="state" placeholder="State"></label>
+          </div>
+          <p class="error" *ngIf="profileError">{{profileError}}</p>
+          <div class="profile-actions">
+            <button type="button" class="secondary-btn" (click)="cancelEditProfile()">Cancel</button>
+            <button class="primary" type="submit" [disabled]="profileForm.invalid || savingProfile">
+              {{savingProfile ? 'Saving…' : 'Save profile'}}
+            </button>
+          </div>
+        </form>
+
+        <p class="feedback" *ngIf="profileFeedback">{{profileFeedback}}</p>
+      </section>
+
+      <section class="card single-card plan-card" *ngIf="activeTab === 'plan' && supplier && !supplier.is_admin">
+        <div class="profile-header">
+          <h2>Subscription &amp; Plan</h2>
+          <a class="secondary-btn extend-link" [routerLink]="['/recharge']" [queryParams]="{email: supplier.email}">
+            Extend / Renew
+          </a>
+        </div>
+        <div class="profile-list">
+          <div><span>Status</span><strong class="plan-active">{{(supplier.subscription_status || 'active') | titlecase}}</strong></div>
+          <div><span>Remaining days</span><strong>{{supplier.remaining_days ?? 0}} day(s)</strong></div>
+          <div *ngIf="supplier.subscription_expires_at">
+            <span>Valid until</span>
+            <strong>{{supplier.subscription_expires_at | date:'dd MMM yyyy, h:mm a'}}</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="card single-card help-card" *ngIf="activeTab === 'help'">
+        <h2>Help &amp; Support</h2>
+        <p class="help-text">Need help, found an issue, or have a feature request? Reach out anytime.</p>
+        <div class="profile-list">
+          <div><span>Developer</span><strong>Ujjwal Singh</strong></div>
+          <div>
+            <span>Support email</span>
+            <a class="help-link" href="mailto:ujjwalsingh7299@gmail.com">ujjwalsingh7299@gmail.com</a>
+          </div>
+        </div>
+      </section>
     </div>
   `,
   styles: [
     `.page-header h1{margin:0;letter-spacing:-0.015em}.page-header p{color:var(--muted);margin:6px 0 0}`,
+    `.sub-header{margin-bottom:14px}`,
+    `.back-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border-strong);background:var(--surface);color:var(--brand);border-radius:10px;padding:9px 14px;font-weight:700;font-size:14px;cursor:pointer;min-height:42px}`,
+    `.back-btn:hover{background:var(--brand-soft)}`,
+    `.menu-list{display:grid;gap:12px;margin-top:20px;max-width:680px}`,
+    `.menu-item{width:100%;display:flex;align-items:center;gap:14px;padding:16px 18px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);text-align:left;cursor:pointer;box-shadow:var(--shadow-sm)}`,
+    `.menu-item:hover{background:var(--surface-muted);border-color:var(--border-strong);transform:translateY(-1px)}`,
+    `.menu-icon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:18px;flex:0 0 auto;background:var(--brand-soft);color:var(--brand)}`,
+    `.menu-icon.plan{background:#fef3c7;color:#b45309}`,
+    `.menu-icon.help{background:#e0f2fe;color:#0369a1}`,
+    `.menu-icon.logout{background:var(--danger-soft);color:var(--danger)}`,
+    `.logout-item strong{color:var(--danger)}`,
+    `.menu-copy{display:grid;gap:3px;flex:1;min-width:0}`,
+    `.menu-copy strong{font-size:16px}.menu-copy span{color:var(--muted);font-size:13px}`,
+    `.chevron{font-size:22px;color:var(--muted);line-height:1}`,
+    `.tab-content{margin-top:6px}`,
+    `.single-card{max-width:640px}`,
     `.loading{padding:24px;color:var(--muted)}`,
-    `.layout{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-top:20px;align-items:start}`,
+    `.layout{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;align-items:start}`,
     `.side-column{display:grid;gap:16px}`,
     `.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow-sm)}`,
     `.card h2{margin:0 0 6px}.card-head p{margin:0 0 16px;color:var(--muted)}`,
@@ -265,12 +332,13 @@ interface GroupedPricePreview {
     `.extend-link{text-decoration:none;display:inline-flex;align-items:center}`,
     `.plan-active{color:var(--brand)}`,
     `@media(max-width:980px){.layout{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}}`,
-    `@media(max-width:600px){.page-header h1{font-size:24px}.card{padding:14px}.form-grid input,.form-grid select,.profile-form input{height:44px}.actions .primary{width:100%;min-height:44px}.two-col{grid-template-columns:1fr}.profile-actions{flex-direction:column-reverse}.profile-actions button{width:100%;min-height:44px}.preview-row{grid-template-columns:1fr 1fr}}`
+    `@media(max-width:600px){.page-header h1{font-size:24px}.menu-item{padding:14px}.menu-icon{width:40px;height:40px}.card{padding:14px}.form-grid input,.form-grid select,.profile-form input{height:44px}.actions .primary{width:100%;min-height:44px}.two-col{grid-template-columns:1fr}.profile-actions{flex-direction:column-reverse}.profile-actions button{width:100%;min-height:44px}.preview-row{grid-template-columns:1fr 1fr}}`
   ]
 })
 export class SettingsPageComponent implements OnInit {
   private api = inject(SettingsService);
   private auth = inject(AuthService);
+  private router = inject(Router);
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
 
@@ -283,6 +351,7 @@ export class SettingsPageComponent implements OnInit {
 
   showCustomers = false;
   previewSearch = '';
+  activeTab: 'price' | 'profile' | 'plan' | 'help' | null = null;
   loading = true;
   saving = false;
   feedback = '';
@@ -379,6 +448,16 @@ export class SettingsPageComponent implements OnInit {
     if (!this.showCustomers) {
       this.previewSearch = '';
     }
+  }
+
+  logout(): void {
+    this.auth.logout().subscribe({
+      next: () => this.router.navigate(['/login']),
+      error: () => {
+        localStorage.removeItem('supplier');
+        this.router.navigate(['/login']);
+      }
+    });
   }
 
   startEditProfile(): void {

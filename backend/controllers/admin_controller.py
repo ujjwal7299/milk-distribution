@@ -169,3 +169,17 @@ async def deactivate_supplier(supplier_id: str, admin: dict = Depends(get_authen
 
     updated = await suppliers.set_subscription(supplier_oid, "expired", datetime.now(timezone.utc))
     return success("Supplier subscription deactivated", serialize_admin_supplier(updated))
+
+
+@router.post("/suppliers/{supplier_id}/toggle-account")
+async def toggle_supplier_account(supplier_id: str, admin: dict = Depends(get_authenticated_admin)):
+    supplier_oid = parse_object_id(supplier_id, "Supplier")
+    suppliers = SupplierRepository(get_database())
+    supplier = await suppliers.find_by_id(supplier_id)
+    if not supplier or is_admin_supplier(supplier):
+        raise ApiException(404, "Supplier not found")
+
+    next_status = "inactive" if supplier.get("account_status", "active") == "active" else "active"
+    updated = await suppliers.set_account_status(supplier_oid, next_status)
+    label = "suspended" if next_status == "inactive" else "restored"
+    return success(f"Supplier account {label}", serialize_admin_supplier(updated))

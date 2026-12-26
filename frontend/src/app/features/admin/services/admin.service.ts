@@ -71,4 +71,12 @@ export class AdminService {
       { withCredentials: true }
     );
   }
+
+  toggleAccountStatus(supplierId: string): Observable<ApiResponse<AdminSupplierItem>> {
+    return this.http.post<ApiResponse<AdminSupplierItem>>(
+      `${environment.apiUrl}/admin/suppliers/${supplierId}/toggle-account`,
+      {},
+      { withCredentials: true }
+    );
+  }
 }

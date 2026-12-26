@@ -181,3 +181,16 @@ class SupplierRepository:
             {"_id": supplier_id},
             {"$set": {field: marker}},
         )
+
+    async def set_account_status(self, supplier_id: ObjectId, account_status: str) -> dict | None:
+        return await self.suppliers.find_one_and_update(
+            {"_id": supplier_id},
+            {
+                "$set": {
+                    "account_status": account_status,
+                    "updated_at": datetime.now(timezone.utc),
+                },
+                "$inc": {"token_version": 1},
+            },
+            return_document=ReturnDocument.AFTER,
+        )
